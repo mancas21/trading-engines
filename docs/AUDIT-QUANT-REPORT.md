@@ -10,7 +10,7 @@ Severity: **C** = critical (money, credentials, or a broken safety path), **H** 
 
 ## 0. Executive summary
 
-1. **Live credentials are committed to a public repository.** Two Telegram bot tokens are hard-coded in tradingview-bridge scripts and a third sits in a committed config backup. Treat them as compromised. Rotate before anything else.
+1. **Live credentials are committed to a public repository.** Telegram bot tokens were hard-coded in retired bot scripts and a third sits in a committed config backup. Treat them as compromised. Rotate before anything else.
 2. **The live execution path crashes on its own error handling.** `execution/auto_router.py` references `SafetyError` without importing it. Whenever a Binance error is raised inside those `except` clauses, Python raises `NameError` instead. Reproduced.
 3. **The statistics that drive "is this edge real" are wrong in several places.** Sharpe and annualized return are annualized with the wrong horizon (Sharpe 5.90 reported where the correct figure is 0.83; annual return of 1.19 million percent). Effective-N can exceed N. The "Bonferroni-adjusted" label is not applied the way the label says.
 4. **The backtester cannot run its first signal.** A signature mismatch in the capture lambda raises `TypeError` on the first emitted signal. Reproduced. Funding costs are zero for 1h horizons because the default bar length is wrong at two call sites.
@@ -25,17 +25,11 @@ Severity: **C** = critical (money, credentials, or a broken safety path), **H** 
 ## 1. Secrets and repository hygiene
 
 ### 1.1 [C] Telegram bot tokens committed to a public repo — Read, confirmed by grep
-- `tradingview-bridge/indicator_analysis.mjs` and `tradingview-bridge/multitf_analysis.mjs`: bot token and chat ID hard-coded. Token prefix `8890755562:…` (redacted here).
+- Retired chart-bot scripts (deleted with the bridge): bot token and chat ID were hard-coded. Token prefix `8890755562:…` (redacted here).
 - `quant-alert-engine/config.json.pre-edgecut-20261006-180205`: committed token with prefix `8844332826:…` (redacted here).
 
 **Impact:** anyone can read the bot's messages, send messages as the bot, and reach the chat ID. If the chat is used for alerts, alert content and timing are visible to strangers.
 **Fix:** revoke both tokens in BotFather now, rotate, then remove the literals and load from environment. Purge the files from git history (`git filter-repo`) if the repo will stay public. Add a pre-commit secret scan.
-
-### 1.2 [M] Destructive default in TradingView health tool
-- `tradingview-bridge/src/core/health.js` L216–217 runs `taskkill /F /IM TradingView.exe` (or `pkill -f TradingView`) when `killFirst` is set.
-- `tradingview-bridge/src/tools/health.js` L23 sets `kill_existing` to `true` by default.
-
-Any health check can force-kill the user's trading terminal and any unsaved state in it. Default should be `false`, and the kill should require an explicit argument.
 
 ### 1.3 [L] Duplicate and conflicting artifacts
 - `COMPLETE_SUMMARY.txt`, `QUICK_REFERENCE.txt`, and the ATAS audit exist in two directories with identical content. They will drift.

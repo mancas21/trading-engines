@@ -123,7 +123,7 @@ def save_state(st: dict) -> None:
 
 def compose(r: dict) -> str:
     """Mensaje corto. Un veredicto que necesita un párrafo no es accionable."""
-    v = (r["atas"].get("verdict") or {})
+    v = (r["gate"].get("verdict") or {})
     bias = r["bias"]
     # 2026-10-13: el scorecard se RETIRO (commit a93147f, medido sin poder
     # predictivo: pearson +0.0175, y el tercil alto perdia MAS que el bajo).
@@ -174,7 +174,7 @@ def compose(r: dict) -> str:
 def evaluate(r: dict) -> dict:
     """Decide si esto amerita un mensaje. Devuelve la decisión y el texto."""
     st = load_state()
-    sym = (r["atas"].get("verdict") or {}).get("symbol") or "?"
+    sym = (r["gate"].get("verdict") or {}).get("symbol") or "?"
     prev = st.get(sym, {}).get("bias")
 
     if r["bias"] == "UNAVAILABLE":
@@ -212,7 +212,7 @@ def do_once(dry: bool = False) -> int:
     print(f"  telegram: {'OK' if ok else 'FALLO — ' + msg}")
     if ok:
         st = load_state()
-        sym = (r["atas"].get("verdict") or {}).get("symbol") or "?"
+        sym = (r["gate"].get("verdict") or {}).get("symbol") or "?"
         st[sym] = {"bias": r["bias"],
                    "sent_at": time.time(),
                    "sent_iso": datetime.now().isoformat(),
@@ -258,17 +258,17 @@ def compose_digest(r: dict) -> str:
     INVALIDACION / CONTEXTO. Si una fuente falta, se dice en una linea; no se
     rellena con lo que haya.
     """
-    v = (r["atas"].get("verdict") or {})
-    tv = r.get("tradingview") or {}
+    v = (r["gate"].get("verdict") or {})
+    st = r.get("structure") or {}
     bias = r.get("bias")
     sym = v.get("symbol") or "?"
     px = _num(v.get("price_last"))
     now = datetime.now()
 
-    e9, e21 = _num(tv.get("ema9")), _num(tv.get("ema21"))
-    e50, e200 = _num(tv.get("ema50")), _num(tv.get("ema200"))
-    rsi6, rsi14 = _num(tv.get("rsi6")), _num(tv.get("rsi14"))
-    atr = _num(tv.get("atr14"))
+    e9, e21 = _num(st.get("ema9")), _num(st.get("ema21"))
+    e50, e200 = _num(st.get("ema50")), _num(st.get("ema200"))
+    rsi6, rsi14 = _num(st.get("rsi6")), _num(st.get("rsi14"))
+    atr = _num(st.get("atr14"))
     c = v.get("cvd") or {}
     fp = v.get("footprint") or {}
 
@@ -419,7 +419,7 @@ def do_digest(dry: bool = False, every: float = DIGEST_EVERY_S,
               f"{every/60:.0f} min)")
         return 0
     r = L.read_all()
-    sym = (r["atas"].get("verdict") or {}).get("symbol") or "?"
+    sym = (r["gate"].get("verdict") or {}).get("symbol") or "?"
     sym_hint = sym
     if r["bias"] == "UNAVAILABLE":
         # Sin veredicto NO se inventa uno. Se envia un aviso corto y honesto:

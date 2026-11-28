@@ -31,7 +31,7 @@ Pipeline del reader (granularidad 30s), todo llega a `reader/verdict.py`:
    Binance/OKX/Bybit/Kraken, normalizado por venue (cada venue se compara
    contra SU propia media/std, `dom_vac_calibration.json`), z-score por venue.
 4. **Tape:** % de prints compradores, tamaño medio de print.
-5. **Estructura TradingView 1m:** EMAs/RSI/stack — **contexto declarado, no
+5. **Estructura klines 5m:** EMAs/RSI/stack — **contexto declarado, no
    señal** (el propio verdict la marca `validated: false`).
 6. **Ventana de coincidencia:** las condiciones (a)/(b)/(c) de una regla deben
    coincidir dentro de una **ventana de 60 segundos** (`condition_window_s:
@@ -1492,7 +1492,7 @@ def build_verdict() -> dict:
                  "de descartar la que ya habia"),
     }
 
-    # Estructura del chart (TradingView). CONTEXTO, NO señal: no entra en el
+    # Estructura de klines de Binance. CONTEXTO, NO señal: no entra en el
     # sesgo. Existe para que el silencio sea auditable. Import perezoso y
     # protegido: la puerta tiene que seguir funcionando aunque live_reader o el
     # chart no esten.

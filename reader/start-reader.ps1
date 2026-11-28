@@ -1,6 +1,6 @@
 # start-reader.ps1 — Arranca el grabador + notificador como servicio desacoplado.
 #
-# A diferencia del motor, esto NO necesita ATAS ni TradingView abiertos para
+# A diferencia del motor, esto NO necesita ATAS abierto para
 # arrancar: el supervisor levanta, y si no hay dato simplemente no graba y lo
 # dice. Para tener evidencia hace falta ATAS abierto (es una app de escritorio).
 #

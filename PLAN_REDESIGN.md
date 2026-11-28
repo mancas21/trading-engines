@@ -17,7 +17,7 @@ He auditado el motor entero. Los números no son opiniones:
 | Ruta de llamadas / reglas | **n=24, winrate 37,5%, −0,4196R, CI [−0,80; −0,02]** | Perdedor demostrado |
 | Reglas 6/7 sobre datos ATAS reales | Emitió veredicto correcto a las 21:48 | **Esto sí funciona** |
 
-Restricción tuya, firme: **ATAS da L2 real (footprint, DOM, Smart Tape) para UN símbolo**. TradingView igual: un gráfico. No hay más cobertura.
+Restricción tuya, firme: **ATAS da L2 real (footprint, DOM, Smart Tape) para UN símbolo**. El chart de escritorio daba un gráfico. Hoy la estructura se calcula de klines de Binance para cualquier par, pero el L2 sigue siendo de un solo símbolo.
 
 **Conclusión:** no existe un predictor posible con estos datos. Lo que sí existe es un **lector disciplinado**. El rediseño convierte el motor de "generador de señales" a "lector de decisión".
 
@@ -41,7 +41,7 @@ Lo que se conserva es lo que funcionó. Lo que se elimina es lo que no.
 
 ```
    ATAS L2 (1 símbolo) ─┐
-   TradingView (estructura) ─┤
+   Binance klines (estructura) ─┤
    Binance (precio/taker/ libro) ─┼──►  LECTOR ÚNICO  ──►  VEREDICTO
    Macro / breadth ─────┘         │      (live-only)        (reglas 6/7)
                                    │
@@ -65,10 +65,10 @@ sin gates que“自调”, sin auto-confianza.
 
 ### Fase 2 — Lector multi-fuente
 - **Entregable:** `reader/live_reader.py` — un solo punto de entrada que:
-  1. Lee las 4 fuentes (ATAS, TV, Binance, macro).
+  1. Lee las 4 fuentes (ATAS, estructura klines, Binance, macro).
   2. Aplica live-only: descarta cualquier fuente con edad > 300 s.
   3. Si falta una fuente, lo dice explícitamente en el veredicto. Nunca inventa.
-- Reutiliza `tradingview-bridge/tv_live.mjs` (ya existe, salida exacta).
+- Reutiliza `reader/live_reader.py::src_structure` (klines de Binance, cubre todos los pares).
 - **Aceptación:** un `leer()` devuelve JSON con las 4 fuentes y su edad; con el puente caído devuelve `null` en esa fuente y lo declara.
 
 ### Fase 3 — Motor de veredictos (reglas.json como salida principal)

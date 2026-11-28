@@ -7,15 +7,15 @@ nadie lo notara. Este módulo es el ÚNICO camino, y su regla central es:
 
   UNA FUENTE AUSENTE SE DECLARA. NUNCA SE IMPUTA.
 
-Un veredicto sin TradingView, o sin macro, o con un símbolo distinto al
-objetivo ATAS, es un veredicto con menos evidencia — y eso tiene que estar
+Un veredicto sin estructura de klines, o sin macro, o con un símbolo distinto
+al objetivo ATAS, es un veredicto con menos evidencia — y eso tiene que estar
 escrito en la salida, no assumptions silenciosas.
 
 LAS 4 FUENTES
 =============
   1. ATAS L2   footprint/DOM/tape — el ÚNICO símbolo con L2 real
   2. Estructura klines — EMA/RSI/ATR/posición computados de velas Binance
-     (2026-11-14: sustituye a TradingView/CDP, que se midió SIN señal
+     (2026-11-14: sustituye a chart de escritorio, que se midió SIN señal
      t≈0.13/-0.14/-0.92 y era la dependencia frágil del pipeline; ahora
      cubre TODOS los pares, no solo el chart)
   3. Binance   precio 24h + breadth
@@ -45,10 +45,10 @@ BRIDGE = "http://127.0.0.1:8000"
 # QAE es manual-only y no es fuente de nada. src_macro() va a CoinGecko directo.
 STALE_S = 300.0
 FAPI = "https://fapi.binance.com"
-# 2026-11-14 — la cache de disco de TradingView (tv_structure_cache.json) queda
-# obsoleta: la fuente 2 ya no lanza node/CDP (que podía tardar 120 s y colgó el
-# notificador); ahora es un fetch de klines con cache en memoria de 60s.
-TV_CACHE_S = 60.0
+# 2026-11-14 — la cache de disco de estructura quedó obsoleta: la fuente 2 ya
+# no lanza un proceso externo (que podía tardar 120 s y colgó el notificador);
+# ahora es un fetch de klines con cache en memoria de 60s.
+STRUCTURE_CACHE_S = 60.0
 
 
 def _json(url: str, timeout: float = 20.0):
@@ -70,13 +70,14 @@ def src_atas() -> dict:
     tgt = h.get("atas_target") or {}
     out = {
         "ok": v.get("bias") != "UNAVAILABLE",
+        "source": v.get("source") or "atas_live",
         "symbol": v.get("symbol"),
         "src_age_s": v.get("src_age_s"),
         "target": tgt.get("target"),
         "target_match": tgt.get("match"),
         "verdict": v,
     }
-    if tgt.get("match") is False:
+    if out["source"] == "atas_live" and tgt.get("match") is False:
         out["warning"] = (f"el objetivo ATAS es {tgt.get('target')} pero el gráfico "
                           f"es {v.get('symbol')}: todo el L2 de abajo describe "
                           f"otro activo")
@@ -84,10 +85,10 @@ def src_atas() -> dict:
 
 
 # ── Fuente 2: estructura desde klines de Binance ──
-# 2026-11-14: ANTES era TradingView vía CDP (tv_live.mjs). Se midió sin señal
+# 2026-11-14: ANTES se leía el chart de escritorio. Se midió sin señal
 # (t=+0.13/-0.14/-0.92, ver structure_block) y era la dependencia frágil del
-# pipeline (node+CDP colgó el notificador una vez). Las mismas métricas se
-# computan de velas 5m de Binance para TODOS los pares — sin chart, sin CDP.
+# pipeline (el proceso externo colgó el notificador una vez). Las mismas métricas
+# se computan de velas 5m de Binance para TODOS los pares — sin chart externo.
 
 _KL_CACHE_S = 60.0
 _KL_CACHE: dict = {}
@@ -140,7 +141,7 @@ def _wilder_atr(bars: list[dict], n: int) -> float:
 
 def _klines_structure_read(symbol: str | None = None) -> dict:
     """EMA/RSI/ATR/posición desde velas 5m de Binance. MISMO schema de salida
-    que el parser de tv_live.mjs para que structure_block() no cambie."""
+    que el parser anterior para que structure_block() no cambie."""
     sym = (symbol or _target_symbol() or "").upper()
     if not sym:
         return {"ok": False, "error": "sin símbolo objetivo (atas_target.json ilegible)"}
@@ -187,17 +188,16 @@ def _klines_structure_read(symbol: str | None = None) -> dict:
         "position_in_range": f"{pos:.1f}%",
         "volume_ratio": round(vol_ratio, 3) if vol_ratio == vol_ratio else None,
         "source": "klines_binance",
-        "note": ("estructura solamente (CONTEXTO, NO señal): mismas métricas que "
-                 "daba tv_live.mjs, computadas de velas Binance para cualquier par"),
+        "note": ("estructura solamente (CONTEXTO, NO señal): mismas métricas "
+                 "computadas de velas Binance para cualquier par"),
     }
 
 
-def src_tradingview(max_age_s: float = TV_CACHE_S, force: bool = False,
+def src_structure(max_age_s: float = STRUCTURE_CACHE_S, force: bool = False,
                     symbol: str | None = None) -> dict:
     """Estructura del símbolo objetivo, CACHEADA (60s en memoria).
 
-    Mantiene el nombre histórico para no romper a los callers; la fuente ya no
-    es TradingView sino klines de Binance (ver _klines_structure_read)."""
+    Fuente de estructura: klines de Binance (ver _klines_structure_read)."""
     now = time.time()
     sym = (symbol or _target_symbol() or "").upper()
     if not sym:
@@ -214,7 +214,7 @@ def src_tradingview(max_age_s: float = TV_CACHE_S, force: bool = False,
     return fresh
 
 
-def structure_block(max_age_s: float = TV_CACHE_S) -> dict:
+def structure_block(max_age_s: float = STRUCTURE_CACHE_S) -> dict:
     """Bloque de estructura para el veredicto: CONTEXTO, nunca una señal.
 
     MEDIDO 2026-10-15 sobre 928 barras de 5m de JUPUSDT, mismo horizonte que el
@@ -228,24 +228,24 @@ def structure_block(max_age_s: float = TV_CACHE_S) -> dict:
     Durante el rally de hoy el motor dijo 86 NEUTRAL seguidos y no habia forma de
     distinguir "lo mire y no hay señal" de "no lo mire".
     """
-    tv = src_tradingview(max_age_s=max_age_s)
-    if not tv.get("ok"):
-        return {"ok": False, "error": tv.get("error"), "validated": False}
+    st = src_structure(max_age_s=max_age_s)
+    if not st.get("ok"):
+        return {"ok": False, "error": st.get("error"), "validated": False}
     return {
         "ok": True,
         "source": "klines_binance",
-        "symbol": tv.get("symbol"),
-        "tf": tv.get("tf"),
-        "close": tv.get("close"),
-        "ema9": tv.get("ema9"), "ema21": tv.get("ema21"),
-        "ema50": tv.get("ema50"), "ema200": tv.get("ema200"),
-        "stack": tv.get("stack"),
-        "rsi14": tv.get("rsi14"), "rsi6": tv.get("rsi6"),
-        "atr14": tv.get("atr14"),
-        "position_in_range": tv.get("position_in_range"),
-        "volume_ratio": tv.get("volume_ratio"),
-        "read_age_s": round(time.time() - float(tv.get("read_ts") or 0), 1),
-        "stale_error": tv.get("stale_error"),
+        "symbol": st.get("symbol"),
+        "tf": st.get("tf"),
+        "close": st.get("close"),
+        "ema9": st.get("ema9"), "ema21": st.get("ema21"),
+        "ema50": st.get("ema50"), "ema200": st.get("ema200"),
+        "stack": st.get("stack"),
+        "rsi14": st.get("rsi14"), "rsi6": st.get("rsi6"),
+        "atr14": st.get("atr14"),
+        "position_in_range": st.get("position_in_range"),
+        "volume_ratio": st.get("volume_ratio"),
+        "read_age_s": round(time.time() - float(st.get("read_ts") or 0), 1),
+        "stale_error": st.get("stale_error"),
         "validated": False,
         "note": ("CONTEXTO, NO señal: no decide el sesgo. Medido sin edge en el "
                  "lado alcista; existe para que el silencio del motor sea "
@@ -334,12 +334,12 @@ def src_macro() -> dict:
 def read_all() -> dict:
     t0 = time.time()
     atas = src_atas()
-    tv = src_tradingview()
+    st = src_structure()
     px = src_prices_24h(symbol=(atas.get("verdict") or {}).get("symbol"))
     mc = src_macro()
-    present = [n for n, s in (("atas", atas), ("tradingview", tv),
+    present = [n for n, s in (("gate", atas), ("structure", st),
                               ("prices_24h", px), ("macro", mc)) if s.get("ok")]
-    missing = [n for n, s in (("atas", atas), ("tradingview", tv),
+    missing = [n for n, s in (("gate", atas), ("structure", st),
                               ("prices_24h", px), ("macro", mc)) if not s.get("ok")]
     v = (atas.get("verdict") or {})
     # Si el veredicto se emitió sobre un símbolo que NO es el objetivo, no es
@@ -352,12 +352,12 @@ def read_all() -> dict:
         "scope_ok": scope_ok,
         "bias": v.get("bias"),
         "probability": v.get("probability"),
-        "atas": atas, "tradingview": tv, "prices_24h": px, "macro": mc,
+        "gate": atas, "structure": st, "prices_24h": px, "macro": mc,
     }
 
 
 def render(r: dict) -> str:
-    v = (r["atas"].get("verdict") or {})
+    v = (r["gate"].get("verdict") or {})
     L = []
     L.append(f"LECTURA {time.strftime('%Y-%m-%d %H:%M:%S')}  "
              f"fuentes: {len(r['sources_present'])}/4"
@@ -369,10 +369,11 @@ def render(r: dict) -> str:
              f"probability: {r['probability']}")
     L.append(f"  {v.get('reason','')}")
     L.append("")
-    a = r["atas"]
+    a = r["gate"]
     if a.get("ok"):
         d = v.get("dom") or {}; c = v.get("cvd") or {}; fp = v.get("footprint") or {}
-        L.append(f"ATAS L2 ({v.get('symbol')}, edad {v.get('src_age_s')}s)")
+        L.append(f"GATE / {a.get('source', '?')} ({v.get('symbol')}, "
+                 f"edad {v.get('src_age_s')}s)")
         L.append(f"  px {v.get('price_last')}  POC {v.get('poc')}  VA {v.get('value_area')}")
         L.append(f"  EMA {d.get('imbalance_pct_ema')}% (n={d.get('ema_n')}) vs "
                  f"instantáneo {d.get('imbalance_pct')}%")
@@ -381,17 +382,17 @@ def render(r: dict) -> str:
         L.append(f"  CVD {c.get('value')} rachas +{c.get('streak_up')}/-{c.get('streak_down')}"
                  f"  {'limpio' if v.get('cvd_clean') else 'CON HUECO'}")
     else:
-        L.append(f"ATAS L2: NO DISPONIBLE — {a.get('error')}")
+        L.append(f"GATE: NO DISPONIBLE — {a.get('error')}")
     L.append("")
-    tv = r["tradingview"]
-    if tv.get("ok"):
-        L.append(f"TRADINGVIEW ({tv.get('symbol')} {tv.get('tf','?')}) — estructura, no order flow")
-        L.append(f"  close {tv.get('close')}  EMA9 {tv.get('ema9')}  EMA21 {tv.get('ema21')}"
-                 f"  EMA200 {tv.get('ema200')}")
-        L.append(f"  RSI14 {tv.get('rsi14')}  RSI6 {tv.get('rsi6')}  {tv.get('stack')}")
-        L.append(f"  posición en rango {tv.get('position_in_range')}")
+    st = r["structure"]
+    if st.get("ok"):
+        L.append(f"ESTRUCTURA klines ({st.get('symbol')} {st.get('tf','?')}) — no order flow")
+        L.append(f"  close {st.get('close')}  EMA9 {st.get('ema9')}  EMA21 {st.get('ema21')}"
+                 f"  EMA200 {st.get('ema200')}")
+        L.append(f"  RSI14 {st.get('rsi14')}  RSI6 {st.get('rsi6')}  {st.get('stack')}")
+        L.append(f"  posición en rango {st.get('position_in_range')}")
     else:
-        L.append(f"TRADINGVIEW: NO DISPONIBLE — {tv.get('error')}")
+        L.append(f"ESTRUCTURA klines: NO DISPONIBLE — {st.get('error')}")
     L.append("")
     bn = r["prices_24h"]
     if bn.get("prices"):

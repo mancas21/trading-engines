@@ -1,6 +1,6 @@
 # Quant Alert Engine v2.5 - Windows 11 Python Port
 
-A production-ready Python application that replicates the TradingView Pine Script indicator for real-time crypto trading alerts with quantitative edge tracking, walk-forward validation, and a PyQt6 desktop dashboard.
+A production-ready Python application for real-time crypto trading alerts with quantitative edge tracking, walk-forward validation, and a PyQt6 desktop dashboard. Its indicators are implemented natively in Python and fed by CCXT/Binance market data.
 
 ---
 
@@ -332,7 +332,7 @@ def \_check\_custom\_signals(self, symbol: str, price: float, close: np.ndarray)
 ---
 
 ## Support & Resources
-* **TradingView Pine Script Original**: Check the .pine file for indicator logic
+* **Indicator logic**: implemented natively in `quant_alert_engine.py`
 * **CCXT Documentation**: https://docs.ccxt.com/
 * **Pandas/NumPy**: https://pandas.pydata.org/, https://numpy.org/
 * **Report Issues**: Check `quant\_alert\_engine.log` for error details
@@ -409,4 +409,4 @@ Simulates actual portfolio trading with ATR-based stops/targets, position sizing
 python strategy_backtester.py SOL/USDT:USDT 5m --walkforward --folds 5
 ```
 
-## Version History**v1.0** (Current)* ✅ Full port of Pine Script indicator* ✅ All 8 indicator families* ✅ Divergence detection* ✅ CVD tick-rule proxy* ✅ Windows 10/11 notifications* ✅ Sound alerts* ✅ Real-time data via CCXT/Binance\---## LicenseThis Python port maintains compatibility with the original Pine Script project structure.\---## Next Steps1. ✅ Run `setup\_windows.bat`2. ✅ Edit `config.json` with your symbols3. ✅ Run `run\_engine.bat`4. ✅ Monitor `quant\_alert\_engine.log`5. ✅ Adjust parameters based on your trading strategy**Happy Trading!** 🚀
+## Version History**v1.0** (Current)* ✅ Native Python indicators* ✅ All 8 indicator families* ✅ Divergence detection* ✅ CVD tick-rule proxy* ✅ Windows 10/11 notifications* ✅ Sound alerts* ✅ Real-time data via CCXT/Binance\---## LicenseThis implementation is self-contained; market data comes from public exchange APIs.\---## Next Steps1. ✅ Run `setup\_windows.bat`2. ✅ Edit `config.json` with your symbols3. ✅ Run `run\_engine.bat`4. ✅ Monitor `quant\_alert\_engine.log`5. ✅ Adjust parameters based on your trading strategy**Happy Trading!** 🚀

@@ -151,6 +151,9 @@ def open_db(path: str | pathlib.Path) -> sqlite3.Connection:
     p = pathlib.Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(str(p), check_same_thread=False)
+    # WAL (auditoria repo 2026-11-28): reader + cron + supervisor leen el mismo
+    # fichero; sin WAL, el lock exclusivo del writer produce database-is-locked.
+    db.execute("PRAGMA journal_mode=WAL")
     db.executescript(SCHEMA)
     _migrate(db)
     # indexes last: they may reference columns that `_migrate` just added
@@ -186,6 +189,13 @@ def _migrate(db: sqlite3.Connection) -> None:
     ):
         if name in cols:
             continue
+        import re as _re
+        if not _re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
+            raise ValueError(f"identificador de columna no permitido: {name!r}")
+        # decl es constante interna del migrador: se permite DDL de SQLite
+        # sin tokens de inyeccion (;, comentarios, comillas dobles)
+        if any(tok in decl for tok in (";", "--", "/*", "*/", '"')) or not _re.fullmatch(r"[A-Za-z0-9_ '\-().]*", decl):
+            raise ValueError(f"DDL no permitido: {decl!r}")
         db.execute(f"ALTER TABLE verdicts ADD COLUMN {name} {decl}")
         added = True
 

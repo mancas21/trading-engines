@@ -14,11 +14,11 @@ measurement behind it and the command that reproduces it. No finding is based on
 | `quant-alert-engine/config.json` | 4,709 B (gitignored) | the gates that actually run: confluence 2, blackout 300s, cooldown 600s, time-gating 08–15h local, level2 gate, `ml_filter` 0.55 shadow | `quant_alert_engine.py`, `quant_alert_ui.py` |
 | `atas-bridge/orderflow_calls.py` (`WEIGHTS`, `build_plan`) | 33,560 B · today | **the live plan generator**: own composite + own geometry | run as `monitor` |
 | `quant-alert-engine/orderflow_engine.py` (`build_plan`) | 18,953 B | second plan builder, same signals | QAE |
-| `tradingview-bridge/rules.json` + `.example.json` | 1,997 / 943 B · 2026-06-15 | **a different strategy**: "10-Second Momentum Scalper", no stop loss, max $3/trade, "demo for a YouTube video" | `src/core/morning.js` only |
+| ~~chart-bot `rules.json` + `.example.json`~~ (retired with the bridge) | 1,997 / 943 B · 2026-06-15 | **a different strategy**: "10-Second Momentum Scalper", no stop loss, max $3/trade, "demo for a YouTube video" | deleted |
 | `quant-alert-engine/audit.log.json` | **858 B · 2026-09-14** | Rule 8's mandated loss root-cause log | `_validate_rules.py` |
 | `atas-bridge/audit.log.json` | **absent** (documented in `atas-bridge/AGENTS.md`) | call track record | — |
 
-Out of scope: strategy alpha, execution venue, UI, the TradingView bridge's chart tooling.
+Out of scope: strategy alpha, execution venue, UI, chart tooling (retired).
 
 ## 1. Method
 
@@ -148,7 +148,7 @@ move. Live ATR(15m)% ranges 0.31 (NVDA) to 1.22 (HYPE) — a 4× spread — so a
 actual fill, are symbol-dependent and unmodelled (no slippage, no partial fill, no maker/taker
 entry distinction). All R accounting assumes a fill at the zone mid.
 
-### H-6 — `tradingview-bridge/rules.json` describes a different product
+### H-6 — the retired chart-bot `rules.json` described a different product
 
 It specifies a "10-Second Momentum Scalper": enter on the previous 1-minute candle direction,
 exit after 10 seconds, **no stop loss**, fixed 1% of portfolio capped at **$3.00** per trade, max 6
@@ -249,7 +249,7 @@ is in tension with the persistence flags the same stack relies on (`bid_wall_per
 | 2 | Make the stop cost-aware: floor stop% so `cost_r ≤ 0.15R`, and set T1 ≥ 1.5×stop with a managed runner. Today that would suppress plans on XAU/NVDA/BTC/SPCX (cost_r 0.28–0.39) and keep them on HYPE/SUI/XRP. | C-2 | small |
 | 3 | Feed Rule 10 and rules 6/7 leg (c) the 45s-averaged DOM (`imbalance_pct_ema`) and require persistence across ≥3 polls. | C-3 | small |
 | 4 | Raise the coverage gate to ≥0.75 and mark rules 6/7 "unverifiable" (not neutral) when footprint is absent. | H-1, H-2 | small |
-| 5 | Collapse to **one** plan builder + one schema; delete or rename `tradingview-bridge/rules.json` so `rules.json` means one thing. | H-4, H-6 | medium |
+| 5 | Collapse to **one** plan builder + one schema (the competing chart-bot `rules.json` was deleted with the retired bridge). | H-4, H-6 | medium |
 | 6 | Rewrite Rule 9 to the measured correlation structure (or delete it), and add the correlation/breadth figure to every basket-level output. | H-3 | small |
 | 7 | Emit `audit.log.json` entries from the resolver (it already has the data); point `_validate_rules.py` at `_calls_log.jsonl`. | M-2 | medium |
 | 8 | Add funding to the cost model using live `derivatives.fundingRate` per symbol and hold time. | M-4 | small |

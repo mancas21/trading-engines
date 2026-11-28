@@ -302,6 +302,40 @@ def _scanner_book_imb5(symbol: str, timeout: float = 4.0) -> dict | None:
         return None
 
 
+def _scanner_snapshot(symbol: str, timeout: float = 5.0) -> dict | None:
+    """Snapshot VIVO multi-venue del scanner para `symbol`.
+
+    None significa 'no hay evidencia viva', NO 'libro balanceado'. Solo se
+    acepta si `/features` dice live y `/verdict` dice evidence_ok, con timestamp
+    dentro de la ventana live-only. Es la fuente 24/7: ATAS puede estar apagado
+    y el gate no debe caer por eso.
+    """
+    pair = _symbol_to_scanner_pair(symbol)
+    if not pair:
+        return None
+    try:
+        import urllib.parse as _up
+        q = _up.quote(pair, safe="")
+        with urllib.request.urlopen(f"{SCANNER_URL}/features?pair={q}",
+                                    timeout=timeout) as r:
+            feat = (json.loads(r.read().decode()) or {}).get(pair) or {}
+        with urllib.request.urlopen(f"{SCANNER_URL}/verdict?pair={q}",
+                                    timeout=timeout) as r:
+            verd = json.loads(r.read().decode()) or {}
+    except Exception:
+        return None
+    if not feat.get("live") or not verd.get("evidence_ok"):
+        return None
+    ts = feat.get("ts") or verd.get("ts") or 0
+    # El scanner publica epoch SEGUNDOS (no ms como el bridge ATAS). Aceptar
+    # ambos formatos sin adivinar: el orden de magnitud lo decide.
+    age = (time.time() - (float(ts) / 1000.0 if float(ts) > 1e11 else float(ts))) if ts else None
+    if age is None or age > LIVE_MAX_AGE_S:
+        return None
+    return {"pair": pair, "features": feat, "verdict": verd,
+            "src_age_s": round(age, 1)}
+
+
 def _dom_gate_load() -> dict:
     try:
         return json.loads(_DOM_GATE_STATE.read_text(encoding="utf-8"))
@@ -1103,18 +1137,90 @@ def _provenance() -> dict:
     return out
 
 
-def build_verdict() -> dict:
-    """Un veredicto. Nunca lanza: una fuente caída produce un veredicto que la nombra."""
+def _retired_gate_block(v: dict) -> str:
+    """Reglas 6/7 retiradas (2026-11-13): NEUTRAL POR CONSTRUCCIÓN.
+
+    Un único sitio para las dos rutas (ATAS y scanner). Antes el bloque estaba
+    inline y referenciaba `r6_enforcement`, que no existe: con ATAS vivo habría
+    lanzado NameError. Aquí no hay puerta direccional que abrir, así que el
+    sesgo es NEUTRAL y el campo `counts_toward_bias` es explícitamente False.
+    """
+    v["rule6"] = {"retired": True, "enforcement": "retired",
+                  "counts_toward_bias": False,
+                  "note": "Regla 6 eliminada 2026-11-13 (PLAN §11)"}
+    v["rule7"] = {"retired": True, "enforcement": "retired",
+                  "counts_toward_bias": False,
+                  "note": "Regla 7 eliminada 2026-11-13 (PLAN §11)"}
+    v["gate"] = "RETIRED"
+    return "NEUTRAL"
+
+
+def _finish_verdict(v: dict, bias: str) -> dict:
+    """Cola común: cobertura declarada, procedencia y razón. Una sola ruta."""
+    v["bias"] = bias
+    v["unevaluable"] = v.get("unevaluable") or []
+    v["probability"] = "unvalidated"
+    v.update(_provenance())
+    v["rule_coverage"] = _rule_coverage()
+    v["rules_not_implemented"] = [r["id"] for r in v["rule_coverage"]
+                                  if not r["implemented"]]
+    if not v.get("reason"):
+        v["reason"] = _reason(v)
+    return v
+
+
+def build_verdict(symbol: str | None = None) -> dict:
+    """Un veredicto. Nunca lanza: una fuente caída produce un veredicto que la nombra.
+
+    `symbol` permite pedir el gate sobre un par concreto cuando ATAS no está
+    en el chart (ruta scanner). Sin él se usa `VERDICT_SYMBOL` y, como último
+    recurso, el objetivo configurado en `atas_target.json` (puede estar viejo:
+    declarar la edad del dato es responsabilidad del llamante).
+    """
     now = time.time()
     v = {"ts": now, "ts_iso": time.strftime("%Y-%m-%dT%H:%M:%S%z", time.localtime(now))}
 
     ind = _get("/indicators")
     if ind.get("_error") or ind.get("ticker") is None:
+        atas_error = ind.get("_error") or "payload nulo"
+        sym = str(symbol or os.environ.get("VERDICT_SYMBOL")
+                  or _target_symbol() or "").upper()
+        snap = _scanner_snapshot(sym) if sym else None
+        if snap is not None:
+            # ── RUTA SCANNER: evidencia viva 24/7, ATAS ausente declarado ──
+            v["source"] = "scanner_multi_venue"
+            v["symbol"] = sym
+            v["pair"] = snap["pair"]
+            v["src_age_s"] = snap["src_age_s"]
+            v["venue_count"] = len(snap["features"].get("book_imb_5") or {})
+            v["atas_available"] = False
+            v["scanner"] = {
+                "features": snap["features"],
+                "verdict": snap["verdict"],
+                "direction": snap["verdict"].get("direction"),
+                "score": snap["verdict"].get("score"),
+                "evidence_ok": True,
+                "reduced_evidence": snap["verdict"].get("reduced_evidence") or [],
+                "unknowns": snap["verdict"].get("unknowns") or [],
+                "rules": snap["verdict"].get("rules") or {},
+            }
+            v["unevaluable"] = (snap["verdict"].get("unknowns") or []) + [
+                rid for rid, r in (snap["verdict"].get("rules") or {}).items()
+                if r.get("state") == "UNEVALUABLE"]
+            # La dirección del scanner es PROVISIONAL (candidato) hasta que
+            # outcomes.promoted_direction la audite. No se importa como sesgo.
+            v["dom_vac"] = dom_vac_eval(sym, observe=False)
+            v["reason"] = (f"scanner multi-venue vivo ({v['venue_count']} venues, "
+                           f"edad {v['src_age_s']}s); ATAS ausente declarado; "
+                           "sin puerta direccional (reglas 6/7 retiradas)")
+            return _finish_verdict(v, _retired_gate_block(v))
+
         v["bias"] = "UNAVAILABLE"
-        v["reason"] = f"ATAS no disponible: {ind.get('_error', 'payload nulo')}"
+        v["reason"] = (f"sin evidencia viva: ATAS no disponible ({atas_error}) "
+                       f"y scanner sin dato para {sym or 'símbolo desconocido'}")
         v["probability"] = "unvalidated"
         # La cobertura se declara tambien en los retornos tempranos: si falta,
-        # un fallo de ATAS oculta que reglas existen y cuales estan activas.
+        # un fallo de fuente oculta que reglas existen y cuales estan activas.
         v["rule_coverage"] = _rule_coverage()
         v["rules_not_implemented"] = [r["id"] for r in v["rule_coverage"]
                                       if not r["implemented"]]
@@ -1228,23 +1334,8 @@ def build_verdict() -> dict:
     # no hay puerta direccional que pueda abrirse. La telemetría
     # multi-venue (dom_vac raw/counts) se conserva como contexto; el
     # ledger mantiene las columnas r6_*/r7_* con estado "RETIRED".
-    r6 = ["RETIRED"] * 3
-    r7 = ["RETIRED"] * 3
-    r6_met = r7_met = False
+    bias = _retired_gate_block(v)
     unev = []
-    v["rule6"] = {"retired": True,
-                  "note": "Regla 6 eliminada 2026-11-13 (PLAN §11)"}
-    v["rule7"] = {"retired": True,
-                  "note": "Regla 7 eliminada 2026-11-13 (PLAN §11)"}
-    v["gate"] = "RETIRED"
-    bias = "NEUTRAL"
-    v["rule6"]["enforcement"] = "retired"
-    v["rule7"]["enforcement"] = "retired"
-    v["rule6"]["counts_toward_bias"] = (r6_enforcement == "hard")
-    if r6_met and r6_enforcement == "disabled":
-        v["rule6"]["note"] = (
-            "condiciones satisfechas pero la regla esta DESACTIVADA "
-            "(anti-edge medido 2026-10-11); no aporta al sesgo")
 
     # ── SCORECARD RETIRADO (2026-10-13) ──
     # Antes se calculaba aqui y se publicaba v["scorecard"] + v["score_gate_conflict"].
@@ -1268,10 +1359,7 @@ def build_verdict() -> dict:
     # "conflicto" que reportaban era ruido, no una senal de desacuerdo real.
     #
     # El sesgo no cambia: sigue saliendo de if r7_ok / elif r6_ok / else.
-    v["bias"] = bias
     v["unevaluable"] = unev
-    v["probability"] = "unvalidated"
-    v.update(_provenance())
     # ── COBERTURA DE REGLAS, generada desde rules.json ────────────────────────
     # 2026-10-07. Antes havia 11 lineas de la forma
     #     v["ruleN_annotate"] = "..." + v.get("ruleN", {}).get("note", "no configurado")
@@ -1283,12 +1371,7 @@ def build_verdict() -> dict:
     #
     # Ahora se lee rules.json y se declara, por regla, si este modulo la
     # implementa o no. Un sitio unico, imposible de desincronizar del JSON.
-    v["rule_coverage"] = _rule_coverage()
-    v["rules_not_implemented"] = [r["id"] for r in v["rule_coverage"]
-                                  if not r["implemented"]]
-
-    v["reason"] = _reason(v)
-    return v
+    return _finish_verdict(v, bias)
 
 
 def _reason(v) -> str:
@@ -1304,8 +1387,8 @@ def _reason(v) -> str:
                 f"{RULE6['levels_min']}+ niveles con >={FOOTPRINT_PCT:g}% venta, "
                 f"consenso de libro multi-venue vendedor ({RULE6['vac_venues']} venues, z>={RULE6['vac_z']:g}, {RULE6['vac_polls']} lecturas)")
     r6, r7 = v["rule6"], v["rule7"]
-    miss6 = [k for k, s in r6["conditions"].items() if s != "MET"]
-    miss7 = [k for k, s in r7["conditions"].items() if s != "MET"]
+    miss6 = [k for k, s in (r6.get("conditions") or {}).items() if s != "MET"]
+    miss7 = [k for k, s in (r7.get("conditions") or {}).items() if s != "MET"]
     if v["unevaluable"]:
         return ("NEUTRAL forzado: hay condiciones UNEVALUABLES ("
                 + ", ".join(v["unevaluable"])
@@ -1416,8 +1499,9 @@ def main() -> int:
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--text", action="store_true")
     ap.add_argument("--out", help="write JSON to this path")
+    ap.add_argument("--symbol", help="símbolo a evaluar si ATAS no está en el chart (ej. SUIUSDT)")
     a = ap.parse_args()
-    v = build_verdict()
+    v = build_verdict(symbol=a.symbol)
     if a.out:
         Path(a.out).write_text(json.dumps(v, indent=2, ensure_ascii=False),
                                encoding="utf-8")

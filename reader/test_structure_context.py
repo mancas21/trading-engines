@@ -35,7 +35,7 @@ sys.path.insert(0, str(ROOT / "scanner-engine"))
 import live_reader as L                   # noqa: E402
 
 
-def _fake_tv(**over):
+def _fake_structure(**over):
     """Lectura de estructura en el formato NUEVO (klines_binance)."""
     base = {"ok": True, "source": "klines_binance", "symbol": "1000PEPEUSDT",
             "tf": "5m", "close": 0.31, "ema9": 0.32, "ema21": 0.31,
@@ -48,7 +48,7 @@ def _fake_tv(**over):
 
 
 def test_structure_block_is_labelled_unvalidated_and_carries_its_note(monkeypatch):
-    monkeypatch.setattr(L, "src_tradingview", lambda **k: _fake_tv())
+    monkeypatch.setattr(L, "src_structure", lambda **k: _fake_structure())
     b = L.structure_block()
     assert b["ok"] is True
     assert b["validated"] is False, (
@@ -61,17 +61,17 @@ def test_structure_block_declares_the_timeframe(monkeypatch):
     """Un EMA9 en 1m y en 4h no son lo mismo. El chart CAMBIO de TF durante la
     sesion en que se escribio esto (240 -> 1), asi que la temporalidad tiene que
     viajar con el numero o el numero no significa nada."""
-    monkeypatch.setattr(L, "src_tradingview", lambda **k: _fake_tv(tf="1"))
+    monkeypatch.setattr(L, "src_structure", lambda **k: _fake_structure(tf="1"))
     b = L.structure_block()
     assert b["tf"] == "1", "el bloque perdio la temporalidad del chart"
 
 
-def test_a_dead_chart_does_not_break_the_block(monkeypatch):
-    monkeypatch.setattr(L, "src_tradingview",
-                        lambda **k: {"ok": False, "error": "CDP no disponible"})
+def test_a_dead_structure_source_does_not_break_the_block(monkeypatch):
+    monkeypatch.setattr(L, "src_structure",
+                        lambda **k: {"ok": False, "error": "klines no disponibles"})
     b = L.structure_block()
     assert b["ok"] is False and b["validated"] is False
-    assert "CDP" in (b.get("error") or ""), (
+    assert "klines" in (b.get("error") or ""), (
         "un chart caido tiene que DECIRSE, no devolver un bloque vacio que "
         "parezca 'sin señal'")
 
@@ -79,19 +79,19 @@ def test_a_dead_chart_does_not_break_the_block(monkeypatch):
 def test_a_transient_failure_is_declared_not_imputed(monkeypatch):
     """2026-11-14 (klines): un fallo de lectura SE DECLARA — la regla del
     modulo es que una fuente ausente nunca se imputa. La vieja politica de
-    servir la ultima lectura buena era parte del contrato CDP/node; con un
+    servir la ultima lectura buena era parte del contrato del chart/node; con un
     fetch de klines el reintento llega en el siguiente ciclo."""
     monkeypatch.setattr(L, "_KL_CACHE", {})
     monkeypatch.setattr(L, "_klines_structure_read",
                         lambda symbol=None: {"ok": False, "error": "klines no disponibles: TimeoutError"})
-    out = L.src_tradingview(force=True)
+    out = L.src_structure(force=True)
     assert out.get("ok") is False and "klines" in (out.get("error") or "")
 
 
 def test_a_dead_target_symbol_is_declared(monkeypatch):
     monkeypatch.setattr(L, "_KL_CACHE", {})
     monkeypatch.setattr(L, "_target_symbol", lambda: None)
-    out = L.src_tradingview(force=True)
+    out = L.src_structure(force=True)
     assert out.get("ok") is False and "objetivo" in (out.get("error") or "")
 
 
@@ -101,12 +101,12 @@ def test_the_cache_serves_within_the_window_without_refetching(monkeypatch):
 
     def counted(symbol=None):
         calls["n"] += 1
-        return _fake_tv()
+        return _fake_structure()
 
     monkeypatch.setattr(L, "_klines_structure_read", counted)
-    L.src_tradingview(force=True)
-    L.src_tradingview()
-    L.src_tradingview()
+    L.src_structure(force=True)
+    L.src_structure()
+    L.src_structure()
     assert calls["n"] == 1, (
         f"se refetcheo klines {calls['n']} veces dentro de la ventana: el cache "
         f"en memoria no sirve y el ritmo de 30s del reader paga el fetch")

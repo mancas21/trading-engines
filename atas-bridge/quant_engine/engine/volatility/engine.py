@@ -33,7 +33,7 @@ def true_range(df: pd.DataFrame) -> pd.Series:
 
 def atr(df: pd.DataFrame, period: int = 14) -> pd.Series:
     """Wilder's ATR (RMA smoothing of true range) — audit M2: replaced the SMA
-    so ATR matches TradingView/industry standard (the quant engine repo already
+    so ATR matches the industry standard (the quant engine repo already
     uses Wilder RMA; the bridge should not read regimes off a different ATR)."""
     return true_range(df).ewm(alpha=1.0 / period, adjust=False).mean()
 

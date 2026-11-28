@@ -282,7 +282,7 @@ def run_child(script: Path, args: list[str], timeout: float) -> tuple[int, str]:
         # fails a 0, sin pausa, sin gave_up y sin aviso. Un control que no
         # puede fallar no es un control. El timeout es un codigo real; quien
         # decide si eso pausa el servicio es el llamante (el notificador puede
-        # colgarse en tv_live.mjs sin que el grabador tenga la culpa).
+        # colgarse en una lectura externa sin que el grabador tenga la culpa).
         return CHILD_TIMEOUT, "timeout (hijo no termino)"
     except Exception as e:
         return 1, f"{type(e).__name__}: {str(e)[:120]}"

@@ -13,13 +13,12 @@ Measured, not claimed:
   `json, math, os, pathlib, sqlite3, subprocess, sys, threading, time,
   urllib.request, http.server, dataclasses, typing, ctypes, contextlib,
   argparse, tempfile, __future__`.
-- **Zero imports from the desktop stack.** No `atas`, `tradingview`,
-  `quant_alert`, or `reader` anywhere in the package.
+- **Zero imports from the desktop stack.** No `atas`, `quant_alert`, or
+  `reader` anywhere in the package.
 - **No PyQt6, no ccxt, no numpy/pandas required** at runtime.
 
 That is the whole point of building it: `quant-alert-engine` cannot run without
-ATAS X and TradingView Desktop both open, because it reads footprint from ATAS
-and chart state over CDP. This one reads only public REST.
+ATAS X open, because it reads footprint from ATAS. This one reads only public REST.
 
 ## Verified in this environment
 

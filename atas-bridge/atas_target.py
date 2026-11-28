@@ -3,7 +3,7 @@
 POR QUÉ
 =======
 ATAS lleva UN gráfico con Smart Tape + DOM por símbolo (restricción confirmada
-por el usuario; TradingView igual). Antes del rediseño el símbolo abierto era
+por el usuario; el chart de escritorio igual). Antes del rediseño el símbolo abierto era
 XRP por CASUALIDAD — el que estiveras mirando cuando se cargó el exportador.
 Con cobertura = 1, "cuál símbolo tiene L2 real" es la decisión de arquitectura
 más importante del sistema, y no puede seguir siendo un accidente.

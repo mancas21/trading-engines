@@ -280,7 +280,7 @@ SUPPORT RESOURCES
 2. QUICK_REFERENCE.txt  Quick tips & tricks
 3. quant_alert_engine.log  Check logs for errors
 4. config.json ....... Adjust parameters here
-5. Original Pine Script  See the .pine file for indicator logic
+5. Indicator logic      See quant_alert_engine.py
 
 ═══════════════════════════════════════════════════════════════════════════════
 

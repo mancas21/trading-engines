@@ -204,7 +204,7 @@ remote    github-trading:mancas21/trading-engines.git
 ```
 
 **`scanner-engine/` NO existe en el servidor.** El repo allá tiene sólo
-`atas-bridge/`, `docs/`, `quant-alert-engine/`, `scripts/`, `tradingview-bridge/`.
+`atas-bridge/`, `docs/`, `quant-alert-engine/`, `scripts/`.
 
 Ojo con la discrepancia: `scanner-engine/docs/VPS-CHECKLIST.md` planea
 `/opt/trading-engines/scanner-engine` con un unit systemd, pero **la convención

@@ -3,7 +3,7 @@
 
 POR QUE EXISTE
 ==============
-El reader del PC necesita ATAS (footprint/DOM/tape) y TradingView Desktop, y el
+El reader del PC necesita ATAS (footprint/DOM/tape), y el
 PC se apaga cada noche. Medido sobre reader.db el 2026-10-16: 195,3 h de motor
 apagado de 232 h de registro (16 % de cobertura), y la caida del 16-oct
 (-4,7 %, 0.3140 -> 0.2993) ocurrio ENTERA dentro de un hueco de 17,49 h.

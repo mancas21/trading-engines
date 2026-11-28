@@ -1,6 +1,6 @@
 """synthetic_flow.py — flujo tipo-ATAS computado desde el stream @trade de Binance.
 
-DECISIÓN DE ARQUITECTURA (2026-11-14, usuario): ATAS y TradingView solo cubren
+DECISIÓN DE ARQUITECTURA (2026-11-14, usuario): ATAS y el chart activo solo cubren
 el símbolo del chart activo. Este módulo da a TODOS los pares del scanner el
 mismo set de métricas (delta por barra, tape, footprint-delta por nivel,
 VWAP, session value area) computado por nosotros, etiquetado

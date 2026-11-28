@@ -460,7 +460,7 @@ _MIGRATIONS = [
     # un rediseno necesita HORAS de datos. Con los crudos guardados, la decision
     # se toma offline sobre el historico real.
     ("verdicts", "dom_vac_raw", "TEXT"),
-    # 2026-10-15 — structure: la lectura de TradingView en el momento del
+    # 2026-10-15 — structure: la lectura de estructura en el momento del
     # veredicto (JSON). CONTEXTO, no señal: no decide el sesgo. Existe porque el
     # silencio del motor era INAUDITABLE — durante el rally de hoy emitio 86
     # NEUTRAL seguidos y no habia forma de distinguir "lo mire y no hay señal" de
@@ -490,6 +490,14 @@ def _migrate(c):
     for tabla, col, tipo in _MIGRATIONS:
         cols = {r[1] for r in c.execute(f"PRAGMA table_info({tabla})")}
         if col not in cols:
+            # auditoria repo 2026-11-28: identificadores validados contra
+            # whitelist estricta antes de interpolar en DDL.
+            import re as _re
+            if not (_re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", tabla)
+                    and _re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", col)):
+                raise ValueError(f"identificador DDL no permitido: {tabla}.{col}")
+            if any(tok in tipo for tok in (";", "--", "/*", "*/", '"')) or not _re.fullmatch(r"[A-Za-z0-9_ '\-().]*", tipo):
+                raise ValueError(f"DDL no permitido: {tipo!r}")
             c.execute(f"ALTER TABLE {tabla} ADD COLUMN {col} {tipo}")
     c.execute("CREATE INDEX IF NOT EXISTS ix_verdicts_barkey "
               "ON verdicts(bar_key)")
@@ -498,6 +506,7 @@ def _migrate(c):
 def db():
     DB.parent.mkdir(parents=True, exist_ok=True)
     c = sqlite3.connect(DB, timeout=20)
+    c.execute("PRAGMA journal_mode=WAL")   # auditoria repo 2026-11-28
     c.executescript(SCHEMA)
     _migrate(c)
     _seed_bar_key_state(c)

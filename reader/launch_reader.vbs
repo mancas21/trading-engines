@@ -4,7 +4,7 @@
 ' consola llamante, asi que nada de lo que hagamos en una shell lo baja. Es el
 ' mismo patron que launch_bridge.vbs y launch_qae.vbs.
 '
-' Recordatorio importante: esto NO controla ATAS ni TradingView. Son aplicaciones
+' Recordatorio importante: esto NO controla ATAS ni el chart. Son aplicaciones
 ' de escritorio; este supervisor solo lee lo que publican cuando estan abiertas.
 Set WshShell = CreateObject("WScript.Shell")
 WshShell.CurrentDirectory = "C:\Users\Lenovo\trading-engines\reader"

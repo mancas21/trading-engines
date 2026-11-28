@@ -309,9 +309,10 @@ recorder_rc   1
 recorder_tail SKIP: ATAS no disponible: TimeoutError: timed out
 ```
 
-**El grabador no inventa dato: no graba y lo dice.** ATAS y TradingView son
-aplicaciones de escritorio de Windows; si el servidor se apaga, no hay análisis.
-Para tener evidencia hace falta ATAS abierto. No es un bug del código.
+**El grabador no inventa dato: no graba y lo dice.** ATAS es una aplicación de
+escritorio de Windows; si el servidor se apaga, no hay análisis. Para tener
+evidencia hace falta ATAS abierto. La estructura se calcula de klines de Binance
+y no depende de ninguna app de escritorio. No es un bug del código.
 
 ### Ruta perdedora eliminada (Fase 6)
 

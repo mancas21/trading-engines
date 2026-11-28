@@ -94,9 +94,9 @@ Se propuso leer la condición (c) del libro de ATAS, porque su valor es estable
    emite nada. Hoy mismo el grabador reportó
    `SKIP: ATAS no disponible: TimeoutError`. Un gate que depende de que alguien
    abra una ventana no es un gate.
-2. **No es desplegable en VPS.** ATAS X necesita GUI. Lo mismo TradingView.
-   Cualquier diseño que dependa de ellas está limitado a una máquina con
-   escritorio y a alguien que la mantenga abierta.
+2. **No es desplegable en VPS.** ATAS X necesita GUI. Cualquier diseño que
+   dependa de ella está limitado a una máquina con escritorio y a alguien que
+   la mantenga abierta. La estructura de klines no requiere GUI.
 3. **Cubre un solo símbolo.** Solo XRP tiene profundidad real. El resto son
    quotes REST sin CVD, footprint ni DOM. Un gate que solo juzga un símbolo no
    escala al resto del universo.
@@ -291,7 +291,7 @@ Criterio objetivo, medible, sobre el resultado del Fix 2:
 
 ```
 ATAS :8000        vivo (XRPUSDT, age 0.2s, timestamp avanza)
-TradingView :9222 TVDesktop/3.4.1
+Estructura        klines Binance 5m (sin app de escritorio)
 CoinGecko         CAÍDO (HTTPError, rate limit) — 3 intentos
 QAE :8081         healthy (estaba caído, reiniciado)
 reader            grabando, 0 fallos, bias NEUTRAL
@@ -437,5 +437,5 @@ de reader.db (§7.1 — el umbral se fijó antes de medir). Verificar mañana.
    método y barra de aceptación escritos en el JSON.
 
 **Pendiente de mañana:** medir N contra la barra pre-registrada; re-calibrar a
-7 días cuando el ledger acumule; la puerta quedó 3/4 fuentes (TradingView
-intermitente por CDP, no del gate).
+7 días cuando el ledger acumule; la puerta quedó 3/4 fuentes (la lectura de
+estructura era intermitente, no el gate).

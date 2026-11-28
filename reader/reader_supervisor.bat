@@ -8,8 +8,8 @@ REM infinita de dialogos. Aqui la politica esta en reader_supervisor.py, que
 REM distingue salida 0 (parada intencionada) de crash real, y se rinde tras 5
 REM fallos rapidos seguidos en vez de reiniciar para siempre.
 REM
-REM ATAS y TradingView son aplicaciones de escritorio de Windows: este supervisor
-REM NO las controla ni las reinicia. Si ATAS esta cerrado, el grabador simplemente
+REM ATAS es una aplicacion de escritorio de Windows: este supervisor
+REM NO la controla ni la reinicia. Si ATAS esta cerrado, el grabador simplemente
 REM no graba y lo dice en su log. Para tener datos hace falta ATAS abierto.
 setlocal EnableDelayedExpansion
 title READER Supervisor (grabador + notificador)

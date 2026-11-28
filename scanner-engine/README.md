@@ -6,13 +6,13 @@ rules, and records every verdict with a forward outcome so the rules can be
 audited instead of trusted.
 
 This is a second engine, independent of `quant-alert-engine`, which needs ATAS X
-and TradingView Desktop open to function at all. This one needs neither.
+open to function at all. This one needs no desktop app.
 
 ## Why a second engine
 
 | | `quant-alert-engine` | `scanner-engine` |
 |---|---|---|
-| Sources | ATAS L2 footprint, TradingView via CDP, Binance | Binance, OKX, Kraken, Bybit (public REST) |
+| Sources | ATAS L2 footprint, Binance klines, CoinGecko | Binance, OKX, Kraken, Bybit (public REST) |
 | Desktop apps required | **Yes** | **No** — proven on bare Python |
 | Order flow | Real L2 footprint | Top-of-book only, no footprint |
 | Third-party dependencies | pandas, numpy, ccxt, PyQt6, sklearn | **none** — stdlib only |

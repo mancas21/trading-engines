@@ -2,7 +2,7 @@
 
 ## 🎯 What You've Received
 
-A production-ready Python application for Windows 11 that fully replicates your Pine Script Quant Alert Engine. This is **not** a simplified version—it's an institutional-grade port with full feature parity.
+A production-ready Python application for Windows 11 implementing the Quant Alert Engine natively. All indicators use industry-standard formulas and public exchange data.
 
 ---
 
@@ -477,7 +477,7 @@ Most issues are covered in README.md and INSTALL_GUIDE.txt:
 
 - ✓ Tested on Windows 10/11
 - ✓ Compatible with Python 3.8-3.12
-- ✓ Full feature parity with Pine Script original
+- ✓ Self-contained Python implementation
 - ✓ Production-grade code quality
 - ✓ Comprehensive error handling
 - ✓ Rate limit protection
@@ -488,7 +488,7 @@ Most issues are covered in README.md and INSTALL_GUIDE.txt:
 
 ## 📝 License & Attribution
 
-This Python port maintains compatibility with the original Pine Script indicator structure. All technical indicator formulas are industry-standard implementations (RSI, MACD, Stochastic, Bollinger Bands, ATR, OBV).
+This implementation is self-contained. All technical indicator formulas are industry-standard implementations (RSI, MACD, Stochastic, Bollinger Bands, ATR, OBV).
 
 ---
 

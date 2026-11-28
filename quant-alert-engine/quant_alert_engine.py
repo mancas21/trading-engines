@@ -244,7 +244,7 @@ class TechnicalIndicators:
     
     @staticmethod
     def ema(data: np.ndarray, period: int) -> np.ndarray:
-        # adjust=False matches TradingView/MT4 EMA
+        # adjust=False matches the standard MT4/industry EMA
         return pd.Series(data).ewm(span=period, adjust=False).mean().values
     
     @staticmethod
@@ -291,7 +291,7 @@ class TechnicalIndicators:
     def bollinger_bands(close: np.ndarray, period: int = 20, std_mult: float = 2.0) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
         s = pd.Series(close)
         sma = s.rolling(window=period).mean()
-        # ddof=0 matches TradingView population std
+        # ddof=0 matches population std
         std = s.rolling(window=period).std(ddof=0)
         upper = sma + (std * std_mult)
         lower = sma - (std * std_mult)
@@ -2525,7 +2525,7 @@ class SignalAnalyzer:
         cached = self._vol_base_cache.get(sym)
         if cached and (time.time() - cached[0]) < self._vol_base_ttl:
             return cached[1] or None
-        # The engine passes TradingView-style symbols ('SOL/USDT:USDT'); /fapi needs
+        # The engine passes exchange-style symbols ('SOL/USDT:USDT'); /fapi needs
         # 'SOLUSDT'. Sending the raw form 400s, which silently left every symbol on the
         # 20-bar-mean fallback path.
         api_sym = str(sym).split(":")[0].replace("/", "").replace("-", "").upper()

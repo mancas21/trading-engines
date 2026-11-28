@@ -7,15 +7,15 @@ nothing here is duplicated — originals remain where they were until cutover.
 |---|---|---|---|
 | `quant-alert-engine/` | Quant Alert Engine — multi-TF signal generator (RSI/MACD/CVD/Stoch/BB/ATR/OBV), blackout + confluence + regime + Level-2 gates | Python | `:8081/health` · `run_ui.bat` / `quant_alert_ui.py` |
 | `atas-bridge/` | ATAS Bridge Engine — LiveExporter order flow, Binance DOM+CVD WS feeds, quant multi-TF state, event blackout | Python (FastAPI) | `:8000` · `bridge_server.py` |
-| `tradingview-bridge/` | TradingView Desktop bridge via CDP — chart read/control, Pine toolchain, morning brief | Node (MCP stdio + CLI) | CDP `:9222` · `tv` CLI / `src/server.js` |
+| `reader/` | Multi-source verdict reader — ATAS + Binance klines structure + CoinGecko | Python | `live_reader.py` |
+| `scanner-engine/` | Public-REST multi-venue scanner (Binance/OKX/Kraken/Bybit) | Python | `:8090/health` |
 | `docs/` | Consolidated documentation + audits | — | — |
-| `scripts/` | Shared launchers (TV with CDP, path resolver) | PowerShell | — |
+| `scripts/` | Shared launchers and watchdogs | PowerShell | — |
 
 ## Launch order
 
-1. TradingView Desktop with CDP: `scripts\launch_tv_debug.ps1 -Port 9222`
-   (or the copy in `tradingview-bridge/scripts/`)
-2. ATAS bridge: `cd atas-bridge` → `python bridge_server.py` (serves `:8000`)
+1. ATAS bridge: `cd atas-bridge` → `python bridge_server.py` (serves `:8000`)
+2. Scanner engine: `cd scanner-engine` → `python scanner.py` (serves `:8090`)
 3. Quant Alert Engine UI: `cd quant-alert-engine` → `run_ui.bat`
    (health `:8081/health` — checks: exchange, database, symbols,
    macro_regime, outcome_gating, time_gating, blackout, level2)
@@ -23,7 +23,7 @@ nothing here is duplicated — originals remain where they were until cutover.
 ## Data flow
 
 ```
-TradingView chart ──CDP──▶ tradingview-bridge (tv CLI / MCP)
+Binance klines ──REST──▶ reader (structure: EMA/RSI/ATR/position)
 ATAS X ──LiveExporter──▶ atas-bridge :8000 (/dom /cvd /quant /indicators /state)
 quant-alert-engine ──reads──▶ atas-bridge Level-2 validator (DOM+CVD+quant score)
 quant-alert-engine ──POSTs──▶ atas-bridge /quant-alert (one-way forward)
@@ -34,7 +34,7 @@ quant-alert-engine ──POSTs──▶ atas-bridge /quant-alert (one-way forwar
 - `quant-alert-engine/`: `setup_windows.bat` (creates `venv`), copy config template,
   create `.env` from `.env.example`, `pip install -r requirements.txt`
 - `atas-bridge/`: `pip install -r requirements.txt`, create `.env` from `.env.example`
-- `tradingview-bridge/`: `npm install`, copy `morning-rules.example.json` → `morning-rules.json`
+- `scanner-engine/`: `pip install -r requirements.txt`, create `.env` from `.env.example`
 
 ## Secret hygiene
 

@@ -45,10 +45,65 @@ if os.path.exists(_env_path):
         for _line in _f:
             _line = _line.strip()
             if _line and not _line.startswith("#") and "=" in _line:
+                # auditoria repo 2026-11-28: parse endurecido — strip de BOM/
+                # comillas envolventes, validacion de nombre de clave, sin
+                # valores vacios ni claves que pisen el entorno real.
+                _line = _line.lstrip("﻿").strip()
+                if not _line or _line.startswith("#") or "=" not in _line:
+                    continue
                 _k, _v = _line.split("=", 1)
-                _k, _v = _k.strip(), _v.strip()
+                _k = _k.strip()
+                _v = _v.strip()
+                if len(_v) >= 2 and _v[0] == _v[-1] and _v[0] in ("'", '"'):
+                    _v = _v[1:-1]
+                import re as _re
+                if not _re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", _k):
+                    print(f"[bridge] .env: clave invalida descartada: {_k!r}")
+                    continue
                 if _k and _v and not os.environ.get(_k):
                     os.environ[_k] = _v
+
+import re as _re
+
+_SAFE_SYMBOL_RE = _re.compile(r"^[A-Z0-9]+(?:\.[A-Z0-9]+)?$")
+_SAFE_HOSTS = (
+    "fapi.binance.com", "api.binance.com", "api.coingecko.com",
+    "api.telegram.org", "gamma-api.polymarket.com", "data-api.polymarket.com",
+    "api.polygonfinance.io",
+)
+
+
+def _safe_symbol(value) -> str:
+    """Mimosa (auditoría 2026-11-28): valida el símbolo ANTES de interpolarlo
+    en URLs o rutas —rechaza todo lo que no sea alfanumérico Binance."""
+    s = str(value).upper().strip()
+    if not _SAFE_SYMBOL_RE.match(s):
+        raise ValueError(f"symbol inválido: {str(value)[:40]!r}")
+    return s
+
+
+def _safe_url(url: str) -> str:
+    """Solo https con host en allowlist para las peticiones salientes."""
+    from urllib.parse import urlparse as _up
+    u = _up(str(url))
+    if u.scheme != "https" or (u.hostname or "") not in _SAFE_HOSTS:
+        raise ValueError(f"host no permitido por el bridge: {str(url)[:120]}")
+    return str(url)
+
+
+_LAST_RAW_ALERT_PATH = os.path.abspath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "_last_raw_alert.json"))
+
+
+def _bridge_local_path(name: str) -> str:
+    """Ruta dentro del directorio del bridge; rechaza separadores/traversal."""
+    if not _SAFE_SYMBOL_RE.match(name.replace("-", "").replace("_", "").replace(".", "")):
+        raise ValueError(f"nombre de fichero inválido: {name!r}")
+    out = os.path.join(os.path.dirname(__file__), name)
+    if not os.path.abspath(out).startswith(os.path.abspath(os.path.dirname(__file__))):
+        raise ValueError(f"ruta fuera del bridge: {out}")
+    return out
+
 
 try:
     import websockets
@@ -228,7 +283,7 @@ async def _dom_feeds():
             """Fetch REST depth snapshot to resync after gap."""
             try:
                 import urllib.request
-                url = BINANCE_DEPTH_REST_URL.format(symbol=sym.upper())
+                url = BINANCE_DEPTH_REST_URL.format(symbol=_safe_symbol(sym))
                 loop = asyncio.get_running_loop()
                 data = await loop.run_in_executor(
                     None, lambda: _json.loads(urllib.request.urlopen(url, timeout=5).read())
@@ -543,7 +598,7 @@ async def send_telegram(text: str) -> None:
     
     payload = f"chat_id={TELEGRAM_CHAT_ID}&text={quote(text)}&parse_mode=HTML"
     try:
-        req = URLRequest(TELEGRAM_API, data=payload.encode(), method="POST")
+        req = URLRequest(_safe_url(TELEGRAM_API), data=payload.encode(), method="POST")
         await asyncio.get_running_loop().run_in_executor(
             None, lambda: urlopen(req, timeout=5)
         )
@@ -878,7 +933,7 @@ def _cvd_save_sync() -> None:
         with _CVD_LOCK:
             payload = _json.dumps(_cvd_state)
             _cvd_dirty = False
-        tmp = _CVD_STATE_PATH + ".tmp"
+        tmp = _bridge_local_path(os.path.basename(_CVD_STATE_PATH) + ".tmp")
         with open(tmp, "w") as f:
             f.write(payload)
         os.replace(tmp, _CVD_STATE_PATH)
@@ -1344,7 +1399,7 @@ _DERIVATIVES_LOCK = threading.Lock()
 _DERIVATIVES_POLL_SECONDS = 30
 
 def _derivatives_fetch_sync(symbol: str) -> dict | None:
-    sym = symbol.upper()
+    sym = _safe_symbol(symbol)
     oi = None
     funding = None
     ls_ratio = None
@@ -1548,7 +1603,7 @@ async def context_symbol(symbol: str):
 # alguien POSTee a /calls para que la ruta perdedora vuelva a funcionar.
 #
 # Sus emisores (Post|GET) tambien se van:
-#   tradingview-bridge/telegram-bot.mjs:315  (bot de TradingView)
+#   bot de notificaciones del chart (retirado)
 #   quant-alert-engine/orderflow_engine.py:328
 #   atas-bridge/_integrated_analysis.py:278
 # La evidencia queda en STATUS.md y en el historial de git.
@@ -2104,6 +2159,7 @@ def _atas_target_status() -> dict:
                         "note": "Auto-updated by bridge to match the live chart. "
                                 "Override manually with atas_target.py set if needed.",
                     }
+                    _safe_symbol(chart)
                     with open(tpath, "w", encoding="utf-8") as f:
                         _j.dump(new_d, f, indent=2, ensure_ascii=False)
                         f.write("\n")
@@ -2340,7 +2396,7 @@ async def process_atas_alert(request: Request):
             await _require_auth(request)
 
         log.info("=== ATAS WEBHOOK === method=%s body=%s", method, raw_text[:2000])
-        with open(os.path.join(_BRIDGE_DIR, "_last_raw_alert.json"), "w") as f:
+        with open(_LAST_RAW_ALERT_PATH, "w") as f:
             f.write(raw_text)
 
         if method == "POST":
