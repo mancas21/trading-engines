@@ -1,9 +1,47 @@
 # MARKET NARRATIVE — estado de la historia por par (compartido entre sesiones)
 
-**Actualizado:** 2026-11-28 (ATAS retirado permanente; fuentes: Binance + scanner + early-engine + TakeProfit) · **Mantenido por:** sesiones de análisis en vivo
+**Actualizado:** 2026-11-28 (ATAS cerrado a propósito; early-engine retirado; fuentes: Binance + scanner crudo + TakeProfit) · **Mantenido por:** sesiones de análisis en vivo
 (exec briefs) y el cron horario de briefs. REGLA: cada lectura/brief CONTINÚA
 esta historia (qué cambió desde la última entrada) y la actualiza al cerrar.
 Nunca reiniciar de cero.
+
+---
+
+## RÉGIMEN DE MERCADO (2026-11-28 14:52, post-conversión repo a solo-lectura)
+
+**BAJISTA SINCRONIZADA SIN CAPITULACIÓN AÚN.** 11/12 pares con máximos
+decrecientes (lh) en 12v vs 12v previas — todo el tablero baja junto, salvo
+SPCX (hl+lh, compresión, pos 0.64) y XAU plano (+0.1%). El tape NO muestra
+pánico: taker skew 24h entre 0.47-0.50 en los 12 pares (venta solo
+ligeramente agresiva) — drift lento, no fuga. El funding de BTC que había
+cruzado a ≈0 VOLVIÓ a +0.0018%/8h (+1.8% APR) con OI plano: el drift a
+negativo NO se confirma, oscila. Única unanimidad del tablero: BTC 4/4 venues
+bid-side en book top-5 (bids pasivos bajo el precio mientras gotea).
+
+**Pisos episode-stats frescos (n=578-837 episodios gemelos, dd −8..−11%):**
+1000PEPE 0.002985 (p25 0.002707) · ARB 0.0980 (p25 0.0899) · SUI 0.582 (p25
+0.538) · XRP 0.866 (p25 0.824) · SOL 64.85 (p25 60.5) · BTC 56.524 (p25
+54.587). Recuperación 30d en 62-68% de gemelos (BTC 83%).
+
+**Gauges de combustible (funding × OI-24h):** 1000PEPE funding −0.0728%/8h
+(−80% APR) con **OI +10.5%** = cortos APLICANDO, no quemando → piso
+prematuro, el patrón §5.7 sigue armándose. ARB funding +11% APR POSITIVO con
+OI −1.4% = **longs pagando en caída, combustible CARGADO para liquidaciones**.
+BTC sin firma de suelo (funding neutro/positivo, OI plano).
+
+Triggers que cambian la lectura: BTC funding sostenido negativo + OI sangrando
+(= capitulación empieza) · PEPE OI cayendo con funding −0.07% (= combustible
+quemándose, piso prematuro → firma) · ARB OI −5% intradía (= liquidación de
+longs) · skew 24h <0.45 en el núcleo (= pánico de taker) · reclaim PEPE
+0.00344 / ARB 0.120 (= quiebres anulados).
+
+**TakeProfit cloud:** la alerta del piso de PEPE (cross_down 0.00344, Bybit
+perp) disparó 27 veces el 28-nov en 4 ráfagas UTC = reclaim-and-fail
+repetido (el precio pelea el piso roto desde abajo). Las 4 alertas de pisos
+fueron REMOVIDAS ese mismo día a petición del usuario — sin capa de alertas
+24/7 desde entonces (solo briefs horarios). Sigue pendiente el token
+personal de la Platform API (footprint/TPO/order book — el reemplazo real
+del order-flow sin ATAS).
 
 ---
 
