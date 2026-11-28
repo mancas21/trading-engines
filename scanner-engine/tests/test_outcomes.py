@@ -16,6 +16,7 @@ name a direction until AUDITED. The two-ledger split breaks that loop:
 
 Run:  quant-alert-engine/venv/Scripts/python.exe -m pytest scanner-engine/tests/test_outcomes.py -v
 """
+import json
 import pathlib
 import sys
 import time
@@ -151,138 +152,31 @@ def test_resolver_stores_raw_not_direction_adjusted(tmp_path):
 
 # ── the two ledgers ────────────────────────────────────────────────────────
 
-def test_a_met_rule_marks_the_row_candidate(tmp_path):
-    db = _db(tmp_path)
-    rid = RC.record_verdict(db, pair="ETH/USD", ts=time.time(), direction=1,
-                            forward_return=None, horizon_bars=5, fill_price=2000.0,
-                            venues_live=4, rules_met=["4"], rules_unevaluable=[])
-    assert db.execute("SELECT candidate FROM verdicts WHERE id=?", (rid,)).fetchone()[0] == 1
-
-
-def test_a_row_with_no_met_rule_is_not_candidate(tmp_path):
+def test_a_row_with_rules_met_is_candidate_schema_compatibility(tmp_path):
+    """Compatibilidad de esquema: record_verdict sigue aceptando rules_met y
+    el flag candidate sigue existiendo en el ledger. Con el motor de reglas
+    retirado (doctrina 2026-11-28) ninguna fila nueva lleva reglas: las filas
+    del colector son mediciones crudas."""
     db = _db(tmp_path)
     rid = RC.record_verdict(db, pair="NVDA/USD", ts=time.time(), direction=0,
                             forward_return=None, horizon_bars=5, fill_price=230.0,
                             venues_live=3, rules_met=[], rules_unevaluable=["2", "3"])
-    assert db.execute("SELECT candidate FROM verdicts WHERE id=?", (rid,)).fetchone()[0] == 0
+    row = db.execute("SELECT candidate, rules_met FROM verdicts WHERE id=?",
+                     (rid,)).fetchone()
+    assert row[0] == 0
+    assert json.loads(row[1]) == []
 
 
-def test_candidate_rows_enter_expectancy_and_verdict_rows_do_not(tmp_path):
-    """THE SPLIT. A candidate row has a provisional side and is measured. A
-    verdict row has none and is excluded. Same table, different population."""
+def test_the_collector_never_writes_a_direction(tmp_path):
+    """DOCTRINA (2026-11-28). El ledger es una medicion: ninguna fila grabada
+    por el colector puede llevar direccion ni candidatura."""
     db = _db(tmp_path)
-    now = time.time() - 600
-    ids = []
-    for i in range(5):
-        ids.append(RC.record_verdict(db, pair="A/USD", ts=now + i, direction=1,
-                                     forward_return=None, horizon_bars=5,
-                                     fill_price=100.0, venues_live=4,
-                                     rules_met=["4"], rules_unevaluable=[]))
-    for i in range(50):
-        ids.append(RC.record_verdict(db, pair="B/USD", ts=now + i, direction=0,
-                                     forward_return=None, horizon_bars=5,
-                                     fill_price=100.0, venues_live=4,
-                                     rules_met=[], rules_unevaluable=["2"]))
-
-    fetch = lambda p, m: {"open_ms": m - 60_000, "close_ms": m,
-                          "close": 101.0 if p == "A/USD" else 100.0}
-    # Loop: resolve_pending is a BATCH (12 rows), not a sweep. One call sees
-    # only the 12 newest, and this test has 55 rows. The production loop drains
-    # the backlog over successive cycles; the test must do the same.
-    for _ in range(10):
-        OUT.resolve_pending(db, fetch_bar=fetch, now_ms=int(time.time() * 1000))
-
-    cand = db.execute("SELECT COUNT(*) FROM verdicts WHERE candidate=1 "
-                      "AND resolved=1 AND direction!=0").fetchone()[0]
-    verdict = db.execute("SELECT COUNT(*) FROM verdicts WHERE candidate=0 "
-                         "AND resolved=1 AND direction!=0").fetchone()[0]
-    assert cand == 5, f"expected all 5 candidate rows resolved, got {cand}"
-    assert verdict == 0
-
-
-def test_candidate_flag_is_independent_of_direction(tmp_path):
-    """direction=0 can still be a candidate (a rule fired but its hint was
-    null). candidate=1 with direction=0 must be retained but excluded."""
-    db = _db(tmp_path)
-    RC.record_verdict(db, pair="XAU/USD", ts=time.time() - 600, direction=0,
-                      forward_return=None, horizon_bars=5, fill_price=4100.0,
-                      venues_live=4, rules_met=["1"], rules_unevaluable=[])
-    row = db.execute("SELECT candidate, direction FROM verdicts").fetchone()
-    assert row[0] == 1 and row[1] == 0
-
-
-# ── direction hints ────────────────────────────────────────────────────────
-
-def test_hint_side_follow_maps_to_the_agreed_flow_direction():
-    """'follow' means: the side the flow points to. Read from the agreeing
-    venues' median delta_ratio, not invented."""
-    hints = {"4": {"direction_hint": {"side": "follow"}}}
-    r = OUT.hint_direction(hints, {"4": 0.72})
-    assert r == 1, "positive flow -> long"
-
-
-def test_hint_side_follow_reads_the_flow_sign():
-    hints = {"4": {"direction_hint": {"side": "follow"}}}
-    assert OUT.hint_direction(hints, {"4": 0.31}) == -1
-    assert OUT.hint_direction(hints, {"4": 0.50}) == 0, "no flow lean -> no side"
-
-
-def test_null_hint_yields_no_side_even_when_a_rule_fired():
-    """Rule 1 (basis dislocation) has no directional claim: 'one venue is
-    apart' does not imply the pair moves either way. That is honest, and the
-    auditor must be able to conclude exactly that."""
-    hints = {"1": {"direction_hint": None}}
-    assert OUT.hint_direction(hints, {"1": 0.9}) == 0
-
-
-def test_fade_hint_inverts_the_flow_sign():
-    hints = {"4": {"direction_hint": {"side": "fade"}}}
-    assert OUT.hint_direction(hints, {"4": 0.72}) == -1
-
-
-def test_hint_is_ignored_for_a_rule_that_did_not_fire():
-    hints = {"4": {"direction_hint": {"side": "follow"}}}
-    assert OUT.hint_direction(hints, {"2": 0.9}) == 0
-
-
-def test_only_audited_rules_may_reach_the_verdict_ledger(tmp_path):
-    """A candidate side is a hypothesis. Nothing downstream may read it."""
-    db = _db(tmp_path)
-    rid = RC.record_verdict(db, pair="ETH/USD", ts=time.time(), direction=1,
+    rid = RC.record_verdict(db, pair="ETH/USD", ts=time.time(), direction=0,
                             forward_return=None, horizon_bars=5, fill_price=2000.0,
-                            venues_live=4, rules_met=["4"], rules_unevaluable=[])
+                            venues_live=4, rules_met=[], rules_unevaluable=[])
     c, d = db.execute("SELECT candidate, direction FROM verdicts WHERE id=?",
                       (rid,)).fetchone()
-    assert c == 1 and d == 1     # both recorded
-    # but promotion must be explicit; the row is not verdict-eligible yet
-    assert OUT.promoted_direction(
-        rules={"4": {"audit_status": "UNVALIDATED",
-                     "direction_hint": {"side": "follow"}}},
-        rule_ids=["4"], flow_by_rule={"4": 0.72}) == 0
-
-
-def test_audited_rule_can_reach_the_verdict_ledger():
-    rules = {"4": {"audit_status": "AUDITED keep t=+2.14 n=412",
-                   "direction_hint": {"side": "follow"}}}
-    assert OUT.promoted_direction(rules=rules, rule_ids=["4"],
-                                  flow_by_rule={"4": 0.72}) == 1
-
-
-def test_mixed_fired_rules_promote_only_if_all_are_audited():
-    """Rule 3 fired with rule 4, but rule 3 is unaudited: the combined claim
-    is not earned, so nothing is promoted."""
-    rules = {"3": {"audit_status": "UNVALIDATED",
-                   "direction_hint": {"side": "follow"}},
-             "4": {"audit_status": "AUDITED keep t=+2.14",
-                   "direction_hint": {"side": "follow"}}}
-    assert OUT.promoted_direction(rules=rules, rule_ids=["3", "4"],
-                                  flow_by_rule={"3": 0.8, "4": 0.72}) == 0
-    rules2 = {"3": {"audit_status": "AUDITED keep",
-                    "direction_hint": {"side": "follow"}},
-              "4": {"audit_status": "AUDITED keep",
-                    "direction_hint": {"side": "follow"}}}
-    assert OUT.promoted_direction(rules=rules2, rule_ids=["3", "4"],
-                                  flow_by_rule={"3": 0.8, "4": 0.72}) == 1
+    assert c == 0 and d == 0
 
 
 # ── queue ordering: the batch must not starve the rows that are ready ──────

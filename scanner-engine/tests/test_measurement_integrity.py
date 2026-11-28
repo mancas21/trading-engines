@@ -39,11 +39,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import expectancy as E
 import features as F
 import recorder as RC
-import rules_eval as RE
 import scanner as SC
 from types_ import Book
-
-RULES_PATH = pathlib.Path(__file__).resolve().parents[1] / "rules.json"
 
 
 def _db(tmp_path, name="s.db"):
@@ -98,8 +95,7 @@ def test_fill_is_the_reference_venue_mid_not_a_depth_weighted_cross_venue_blend(
     binance = Book(bid=100.0, bids=[(100.0, 1.0)], asks=[(100.1, 1.0)])
     others = Book(bid=100.0, bids=[(100.0, 1.0)], asks=[(100.1, 1.0)])
 
-    sc = SC.Scanner(pairs=["ETH/USD"], db_path=str(tmp_path / "s.db"),
-                    rules=RE.load_rules(RULES_PATH))
+    sc = SC.Scanner(pairs=["ETH/USD"], db_path=str(tmp_path / "s.db"))
     sc.inject_fetchers({
         "binance": lambda p: (binance, None),
         "okx": lambda p: (okx, None),
@@ -122,8 +118,7 @@ def test_fill_is_the_reference_venue_mid_not_a_depth_weighted_cross_venue_blend(
 def test_the_resolver_scores_the_exit_on_the_same_venue_it_filled_from(tmp_path):
     """If the exit could fall back to another venue, the mismatch would return
     the first time the reference venue hiccups."""
-    sc = SC.Scanner(pairs=["ETH/USD"], db_path=":memory:",
-                    rules=RE.load_rules(RULES_PATH))
+    sc = SC.Scanner(pairs=["ETH/USD"], db_path=":memory:")
     sc._install_bar_fetchers()
     calls = []
 
@@ -141,8 +136,7 @@ def test_the_resolver_scores_the_exit_on_the_same_venue_it_filled_from(tmp_path)
 
 def test_a_pair_whose_reference_venue_is_absent_is_not_filled_from_another(tmp_path):
     """Losing the measurement beats measuring the wrong thing."""
-    sc = SC.Scanner(pairs=["ETH/USD"], db_path=":memory:",
-                    rules=RE.load_rules(RULES_PATH))
+    sc = SC.Scanner(pairs=["ETH/USD"], db_path=":memory:")
     sc._install_bar_fetchers()
     called = []
     sc._bar_fetch = {"okx": lambda *a: called.append("okx"),
@@ -404,182 +398,6 @@ def _feat(**kw):
     return F.CrossVenueFeatures(**base)
 
 
-def test_rule1_reaches_met_once_the_dislocation_persists():
-    """Rule 1 condition (b) is about persistence. `evaluate()` is a pure
-    function, so it needed a `history` the loop never supplied — and the rule
-    could never fire for the life of the engine."""
-    rules = RE.load_rules(RULES_PATH)
-    hist = RE.RuleHistory()
-    thr = rules["rules"]["1"]["thresholds"]["z_threshold"]
-    hot = _feat(n_venues=3, basis_z={"okx": thr + 4.0}, spread_bps={"okx": 0.24})
-
-    # cycle 1: no prior state -> condition (b) cannot be satisfied yet
-    v1 = RE.evaluate(hot, "ETH/USD", 3, rules, history=hist.snapshot("ETH/USD"))
-    assert v1.rules["1"].state != "MET"
-    hist.observe("ETH/USD", hot, z_threshold=thr)
-
-    v2 = RE.evaluate(hot, "ETH/USD", 3, rules, history=hist.snapshot("ETH/USD"))
-    hist.observe("ETH/USD", hot, z_threshold=thr)
-
-    v3 = RE.evaluate(hot, "ETH/USD", 3, rules, history=hist.snapshot("ETH/USD"))
-    assert v3.rules["1"].state == "MET", (
-        "rule 1 still cannot fire; condition (b) never sees persistence")
-    assert v3.rules["1"].subconditions["b"].state == "MET"
-
-
-def test_rule1_streak_resets_when_the_dislocation_clears():
-    rules = RE.load_rules(RULES_PATH)
-    hist = RE.RuleHistory()
-    thr = rules["rules"]["1"]["thresholds"]["z_threshold"]
-    hot = _feat(n_venues=3, basis_z={"okx": thr + 4.0}, spread_bps={"okx": 0.24})
-    cold = _feat(n_venues=3, basis_z={"okx": 0.01}, spread_bps={"okx": 0.24})
-
-    hist.observe("ETH/USD", hot, z_threshold=thr)
-    hist.observe("ETH/USD", cold, z_threshold=thr)      # streak must break
-    hist.observe("ETH/USD", hot, z_threshold=thr)
-    v = RE.evaluate(hot, "ETH/USD", 3, rules, history=hist.snapshot("ETH/USD"))
-    assert v.rules["1"].state != "MET", "a cleared dislocation reset the streak"
-
-
-def test_rule2_reaches_met_when_the_deviating_venue_does_not_move():
-    """Condition (b) was a hard-coded UNEVALUABLE for the engine's whole life,
-    which made rule 2 structurally impossible to fire."""
-    rules = RE.load_rules(RULES_PATH)
-    # kraken's tape is far from the median; its price barely moved
-    f = _feat(n_venues=4, flow_median=0.865,
-              flow_by_venue={"binance": 0.95, "okx": 0.85, "kraken": 0.10,
-                             "bybit": 0.88},
-              price_move_bps={"binance": 40.0, "okx": 35.0, "kraken": 0.2,
-                              "bybit": 30.0})
-    v = RE.evaluate(f, "SUI/USD", 3, rules)
-    assert v.rules["2"].subconditions["a"].state == "MET"
-    assert v.rules["2"].subconditions["b"].state == "MET"
-    assert v.rules["2"].state == "MET"
-
-
-def test_rule2_is_unmet_when_the_deviating_venue_actually_moves():
-    """Effort with a matching result is not absorption. Reporting MET here
-    would invert the rule's entire claim."""
-    rules = RE.load_rules(RULES_PATH)
-    f = _feat(n_venues=4, flow_median=0.865,
-              flow_by_venue={"binance": 0.95, "okx": 0.85, "kraken": 0.10,
-                             "bybit": 0.88},
-              price_move_bps={"binance": 40.0, "okx": 35.0, "kraken": 90.0,
-                              "bybit": 30.0})
-    v = RE.evaluate(f, "SUI/USD", 3, rules)
-    assert v.rules["2"].subconditions["b"].state == "UNMET"
-    assert v.rules["2"].state == "UNMET"
-
-
-def test_rule2_stays_unevaluable_without_a_price_leg():
-    """"We could not check" must never be reported as "no"."""
-    rules = RE.load_rules(RULES_PATH)
-    f = _feat(n_venues=4, flow_median=0.865,
-              flow_by_venue={"binance": 0.95, "okx": 0.85, "kraken": 0.10,
-                             "bybit": 0.88})
-    v = RE.evaluate(f, "SUI/USD", 3, rules)
-    assert v.rules["2"].state == "UNEVALUABLE"
-
-
-def test_rule3_reaches_met_when_depth_falls_below_its_own_trailing_median():
-    """Condition (b) needs a trailing baseline; it previously had no code path
-    to ever be MET, because nothing populated the depth history."""
-    rules = RE.load_rules(RULES_PATH)
-    hist = RE.RuleHistory()
-    # The baseline needs REAL dispersion. A depth history that never varies has
-    # a stdev of zero, and a z-score against it is undefined rather than large.
-    for i in range(RE.MIN_DEPTH_POINTS + 5):
-        per = 100.0 + (i % 5) * 4.0
-        hist.observe("ETH/USD", _feat(
-            n_venues=3, touch_imbalance={"binance": 0.95, "okx": 0.96,
-                                          "bybit": 0.94},
-            depth_total={v: per for v in ("binance", "okx", "bybit")}))
-
-    # liquidity leaves: depth collapses while the books stay bid-heavy
-    thin = _feat(n_venues=3, touch_imbalance={"binance": 0.95, "okx": 0.96,
-                                              "bybit": 0.94},
-                depth_total={"binance": 5.0, "okx": 5.0, "bybit": 5.0})
-    v = RE.evaluate(thin, "ETH/USD", 3, rules, history=hist.snapshot("ETH/USD"))
-    assert v.rules["3"].subconditions["a"].state == "MET"
-    assert v.rules["3"].subconditions["b"].state == "MET"
-    assert v.rules["3"].state == "MET"
-
-
-def test_rule3_is_unevaluable_when_the_depth_history_has_no_dispersion():
-    """A perfectly flat depth history gives stdev 0. Dividing by it would
-    manufacture an enormous z from nothing; the honest answer is that the
-    baseline is degenerate."""
-    rules = RE.load_rules(RULES_PATH)
-    hist = RE.RuleHistory()
-    flat = _feat(n_venues=3, touch_imbalance={"binance": 0.95, "okx": 0.96,
-                                              "bybit": 0.94},
-                 depth_total={"binance": 100.0, "okx": 100.0, "bybit": 100.0})
-    for _ in range(RE.MIN_DEPTH_POINTS + 5):
-        hist.observe("ETH/USD", flat)
-    thin = _feat(n_venues=3, touch_imbalance={"binance": 0.95, "okx": 0.96,
-                                              "bybit": 0.94},
-                 depth_total={"binance": 5.0, "okx": 5.0, "bybit": 5.0})
-    v = RE.evaluate(thin, "ETH/USD", 3, rules, history=hist.snapshot("ETH/USD"))
-    assert v.rules["3"].subconditions["b"].state == "UNEVALUABLE"
-    assert v.rules["3"].state == "UNEVALUABLE"
-
-
-def test_rule3_is_unevaluable_until_it_has_enough_depth_history():
-    """A trailing median over five points has no usable dispersion; dividing
-    by a near-zero stdev would manufacture an enormous z from rounding noise."""
-    rules = RE.load_rules(RULES_PATH)
-    hist = RE.RuleHistory()
-    thin = _feat(n_venues=3, touch_imbalance={"binance": 0.95, "okx": 0.96,
-                                              "bybit": 0.94},
-                 depth_total={"binance": 5.0, "okx": 5.0, "bybit": 5.0})
-    for _ in range(3):
-        hist.observe("ETH/USD", thin)
-    v = RE.evaluate(thin, "ETH/USD", 3, rules, history=hist.snapshot("ETH/USD"))
-    assert v.rules["3"].subconditions["b"].state == "UNEVALUABLE"
-    assert v.rules["3"].state == "UNEVALUABLE"
-
-
-def test_the_scanner_advances_history_so_rules_are_not_permanently_dead(tmp_path):
-    """End-to-end: after enough cycles the loop must be able to produce a MET
-    on a rule other than 4. The engine shipped four rules and measured one."""
-    sc = SC.Scanner(pairs=["ETH/USD"], db_path=str(tmp_path / "s.db"),
-                    rules=RE.load_rules(RULES_PATH))
-    sc.inject_fetchers({
-        v: (lambda p: (Book(bid=100.0, bids=[(100.0, 1.0)],
-                             asks=[(100.1, 1.0)]), None))
-        for v in ("binance", "okx", "kraken", "bybit")
-    })
-    for _ in range(5):
-        sc.run_cycle()
-    assert sc.history.depth_median("ETH/USD") is not None
-    assert len(sc.history.snapshot("ETH/USD")["3"]["depth_history"]) == 5
-
-
-# ── 8. declared thresholds must be binding ─────────────────────────────────
-
-def test_the_tape_coverage_floor_comes_from_rules_json():
-    """Rule 4 declares min_coverage_s and the engine must use it.
-
-    It declared 30.0, which no code path read and no venue could deliver; it is
-    now 5.0, measured. A config entry that does not change behaviour is a false
-    contract, and one that is enforced but unachievable is a different false
-    contract: it makes the rule permanently UNEVALUABLE and reads as
-    "insufficient data" rather than "this threshold is impossible".
-    """
-    rules = RE.load_rules(RULES_PATH)
-    assert rules["rules"]["4"]["thresholds"]["min_coverage_s"] == 5.0
-    assert RE.coverage_floor(rules) == 5.0
-
-
-def test_the_trade_count_floor_comes_from_rules_json():
-    """A delta_ratio from fewer trades than this is a coin-flip, and a
-    span-only gate cannot catch it: Kraken returns as few as 4 trades over 25s
-    on thin pairs and would sail past any span threshold."""
-    rules = RE.load_rules(RULES_PATH)
-    assert rules["rules"]["4"]["thresholds"]["min_trades"] == 50
-    assert RE.trade_floor(rules) == 50
-
-
 def test_a_thin_but_wide_tape_is_still_rejected():
     """Kraken's measured shape on a thin pair: 4 trades spanning 25s.
 
@@ -622,80 +440,6 @@ def test_a_venue_below_the_declared_floor_is_excluded_from_flow():
     assert "okx" in f.thin_coverage
 
 
-def test_rule2_reads_its_absorption_threshold_from_the_spec():
-    """max_price_response_bps came from rules.json; hardcoding it would make
-    the entry decorative the moment anyone tuned it."""
-    rules = RE.load_rules(RULES_PATH)
-    thr = rules["rules"]["2"]["thresholds"]["max_price_response_bps"]
-    f = _feat(n_venues=4, flow_median=0.5,
-              flow_by_venue={"binance": 0.5, "okx": 0.5, "kraken": 0.05,
-                             "bybit": 0.5},
-              price_move_bps={"binance": 0.0, "okx": 0.0, "kraken": thr + 1.0,
-                              "bybit": 0.0})
-    v = RE.evaluate(f, "SUI/USD", 3, rules)
-    assert v.rules["2"].subconditions["b"].state == "UNMET"
-
-
-# ── 9. promotion must not be more permissive than the auditor ──────────────
-
-def test_promotion_refuses_a_significant_loser():
-    import promotion as PROM
-    spec = {"audit_status": "UNVALIDATED",
-            "direction_hint": {"side": "follow"}}
-    ok, why = PROM.promote_if_earned(
-        {"n": 500, "n_eff": 500, "mean": -0.0002, "t": -3.0}, spec, 50, 2.5)
-    assert ok is False and "REFUTED" in why
-
-
-def test_promotion_refuses_noise_that_happens_to_have_a_positive_mean():
-    """The old test granted on `t >= -min_t`, which with a positive threshold
-    is true for essentially every sample."""
-    import promotion as PROM
-    spec = {"audit_status": "UNVALIDATED",
-            "direction_hint": {"side": "follow"}}
-    ok, why = PROM.promote_if_earned(
-        {"n": 500, "n_eff": 500, "mean": 0.0001, "t": 0.4}, spec, 50, 2.5)
-    assert ok is False, why
-
-
-def test_promotion_grants_only_a_clear_positive_result():
-    import promotion as PROM
-    spec = {"audit_status": "UNVALIDATED",
-            "direction_hint": {"side": "follow"}}
-    ok, why = PROM.promote_if_earned(
-        {"n": 500, "n_eff": 500, "mean": 0.004, "t": 3.4}, spec, 50, 2.5)
-    assert ok is True and "EARNED" in why
-
-
-def test_promotion_applies_the_same_bar_the_auditor_used(tmp_path):
-    """The gate must not be looser than the measurement that feeds it."""
-    db = _db(tmp_path)
-    _load(db, _series(600, 0.004, 0.006, rho=0.0))
-    a = E.audit(db)
-    assert a["rules"]["4"]["bucket"] == "keep"
-    import promotion as PROM
-    rules = json.loads(RULES_PATH.read_text(encoding="utf-8"))
-    report = PROM.promotion_report(db, rules, a)
-    r4 = next(r for r in report if r["rule"] == "4")
-    assert r4["state"] == "PROMOTE"
-    assert r4["n_eff"] == a["rules"]["4"]["n_eff"]
-
-
-def test_promotion_requires_the_auditors_threshold_not_the_bare_constant(tmp_path):
-    db = _db(tmp_path)
-    _load(db, _series(600, 0.0004, 0.002, rho=0.0))
-    a = E.audit(db)
-    import promotion as PROM
-    rules = json.loads(RULES_PATH.read_text(encoding="utf-8"))
-    report = PROM.promotion_report(db, rules, a)
-    r4 = next(r for r in report if r["rule"] == "4")
-    # t clears the bare 1.65 constant but not the Bonferroni bar
-    assert r4["t"] is not None
-    if abs(r4["t"]) > abs(E.DEFAULT_MIN_T):
-        assert r4["t"] < a["min_t"]
-        assert r4["state"] != "PROMOTE"
-
-
 # ── 10. the audit has to be runnable ────────────────────────────────────────
 
 def test_expectancy_default_db_path_points_at_the_real_database():
@@ -710,8 +454,7 @@ def test_expectancy_default_db_path_points_at_the_real_database():
 def test_health_names_the_reference_venue_for_every_pair(tmp_path):
     """If the fill venue is not visible, a mismatch can only be found by
     reading the code."""
-    sc = SC.Scanner(pairs=["ETH/USD", "SPCX/USD"], db_path=":memory:",
-                    rules=RE.load_rules(RULES_PATH))
+    sc = SC.Scanner(pairs=["ETH/USD", "SPCX/USD"], db_path=":memory:")
     h = sc.health()
     assert h["reference_venues"] == {"ETH/USD": "binance", "SPCX/USD": "binance"}
     assert h["tape_coverage_floor_s"] == 5.0

@@ -1,42 +1,46 @@
-# trading-engines — monorepo
+# trading-engines — repo de SOLO LECTURA y ANÁLISIS
 
-Single home for all trading engines. Each engine runs from its own folder;
-nothing here is duplicated — originals remain where they were until cutover.
+**Doctrina (2026-11-28):** este repo ya no alberga bots, estrategias, gates ni
+reglas. Es una estación de lectura y análisis del mercado: solo viven aquí las
+**fuentes de información** y las herramientas de análisis. TradingView se fue
+para siempre. ATAS **queda pero permanece cerrado** — solo emite data cuando se
+abre a propósito.
 
-| Folder | Engine | Language | Ports / entry |
-|---|---|---|---|
-| `quant-alert-engine/` | Quant Alert Engine — multi-TF signal generator (RSI/MACD/CVD/Stoch/BB/ATR/OBV), blackout + confluence + regime + Level-2 gates | Python | `:8081/health` · `run_ui.bat` / `quant_alert_ui.py` |
-| `atas-bridge/` | ATAS Bridge Engine — LiveExporter order flow, Binance DOM+CVD WS feeds, quant multi-TF state, event blackout | Python (FastAPI) | `:8000` · `bridge_server.py` |
-| `reader/` | Multi-source verdict reader — ATAS + Binance klines structure + CoinGecko | Python | `live_reader.py` |
-| `scanner-engine/` | Public-REST multi-venue scanner (Binance/OKX/Kraken/Bybit) | Python | `:8090/health` |
-| `docs/` | Consolidated documentation + audits | — | — |
-| `scripts/` | Shared launchers and watchdogs | PowerShell | — |
+Toda la maquinaria retirada (execution/, quant-alert-engine/, strategies/,
+early-engine/, vps-reader/, el motor de reglas del scanner, el gate del
+reader, signal_engine/event_blackout del bridge) está en el historial de git
+— último commit con ella: la conversión de 2026-11-28.
 
-## Launch order
+| Carpeta | Qué es | Entrada |
+|---|---|---|
+| `scanner-engine/` | **Colector de datos multi-venue** (Binance/OKX/Kraken/Bybit): libros + cintas → features cross-venue → ledger crudo de decision-points con retorno hacia adelante. Sin reglas, sin score, sin dirección | `:8090` `/health /rank /features /backtest` |
+| `atas-bridge/` | **Puente de datos ATAS (cerrado)** + feeds Binance DOM/CVD. Recibe del exportador C# cuando ATAS se abre a propósito y sirve `/dom /cvd /indicators /state`. Sin señales ni reglas | `:8000` · `bridge_server.py` |
+| `reader/` | **Lector multi-fuente + brief de fases**: live_reader (estructura de klines + macro) y phase_brief (clasificación mecánica 24h a Telegram, sin sesgo) | `phase_brief.py`, `live_reader.py` |
+| `openmarket-brief/` | **Brief OpenMarket**: screen diario + tarjeta live a Telegram desde el MCP de OpenMarket (read-only, sin claves de exchange) | `om_brief.py` |
+| `backtest_prompts100/` | **Análisis de backtest** (histórico): batería de 100 prompts, resultados y docs. Nada corre en vivo | `run_all.py` |
+| `automation/` | Ops de lectura: export CSV de reader.db, reportes, backups de DBs, health-check | `health_check.py` |
+| `docs/` | Auditorías y triajes históricos (la justificación de por qué todo esto se retiró) | — |
+| `scripts/` | Watchdogs y launchers de lo que SÍ corre | `engines_watchdog.ps1` |
 
-1. ATAS bridge: `cd atas-bridge` → `python bridge_server.py` (serves `:8000`)
-2. Scanner engine: `cd scanner-engine` → `python scanner.py` (serves `:8090`)
-3. Quant Alert Engine UI: `cd quant-alert-engine` → `run_ui.bat`
-   (health `:8081/health` — checks: exchange, database, symbols,
-   macro_regime, outcome_gating, time_gating, blackout, level2)
+## Lo que corre (servicios)
 
-## Data flow
+1. **Scanner** (`:8090`): `scanner-engine/launch_scanner.vbs` — colector puro.
+2. **Bridge** (`:8000`): `atas-bridge/launch_bridge.vbs` — sirve datos; ATAS cerrado.
+3. **Reader** (brief de fases): `reader/start-reader.ps1` — hijo único `phase_brief.py`.
+4. **Watchdogs**: tarea "Scanner+Reader Watchdog" (relanza 1-3), "ATAS Bridge Watchdog"
+   (relanza 2), "Git Sync Watchdog" (push). La tarea "Execution Watchdog" fue
+   BORRADA con execution/.
 
-```
-Binance klines ──REST──▶ reader (structure: EMA/RSI/ATR/position)
-ATAS X ──LiveExporter──▶ atas-bridge :8000 (/dom /cvd /quant /indicators /state)
-quant-alert-engine ──reads──▶ atas-bridge Level-2 validator (DOM+CVD+quant score)
-quant-alert-engine ──POSTs──▶ atas-bridge /quant-alert (one-way forward)
-```
+## Pendiente externo
 
-## First-time setup per engine
-
-- `quant-alert-engine/`: `setup_windows.bat` (creates `venv`), copy config template,
-  create `.env` from `.env.example`, `pip install -r requirements.txt`
-- `atas-bridge/`: `pip install -r requirements.txt`, create `.env` from `.env.example`
-- `scanner-engine/`: `pip install -r requirements.txt`, create `.env` from `.env.example`
+- **VPS (vps-japan)**: el servicio systemd de vps-reader sigue desplegado ahí
+  evaluando reglas que ya no existen — apagarlo (`systemctl stop/disable`) es
+  acción pendiente del usuario fuera de este repo.
 
 ## Secret hygiene
 
-Live `.env` files are git-ignored (see `.gitignore`). Only `.env.example`
-templates are committed. Never `git add -f` a real `.env`.
+Los `.env` reales están git-ignored; solo `.env.example` se versionan. El
+canónico es `atas-bridge/.env` (creds de Telegram que reusan reader/briefs).
+`execution/.env` se conservó SOLO porque el servidor MCP de Alpaca de la
+sesión lo lee — reconfigurar el MCP y borrarlo es acción pendiente del usuario.
+Nunca `git add -f` un `.env`.

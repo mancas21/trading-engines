@@ -240,9 +240,9 @@ def record_verdict(
 
     Raises ValueError on an unclosed bar — see the module docstring, bug 3.
 
-    `candidate` defaults to "did any rule fire MET". A candidate row carries a
-    PROVISIONAL side and enters expectancy math; it cannot suppress, alert or
-    gate. That restriction lives in `outcomes.promoted_direction`.
+    `candidate` y `rules_met` se conservan por compatibilidad de esquema: con
+    el motor de reglas retirado (doctrina 2026-11-28) el colector graba
+    mediciones crudas (direction=0, candidate=0, rules_met=[]).
 
     `ref_venue` names the venue the fill was taken from and MUST be the venue
     the resolver scores the exit against. `price_basis_ok=False` marks a row

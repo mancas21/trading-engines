@@ -858,7 +858,7 @@ _CVD_LOCK = threading.Lock()
 _cvd_dirty = False
 # Why the current segment started, and when. A DLL redeploy or timeframe switch
 # resets the segment (bar_index goes backwards -> bars not comparable), which
-# silently un-evaluates rules.json rules 6/7 condition (a): they need 2+
+# (reglas 6/7 retiradas 2026-11-13) — el EMA queda como dato del libro:
 # consecutive CLOSED bars, and a fresh segment starts with zero. The log line
 # says so, but nothing a consumer reads reported it. /cvd now publishes
 # segment_started_ts + segment_reason, and /health flags a young segment.
@@ -1608,10 +1608,10 @@ async def context_symbol(symbol: str):
 #   atas-bridge/_integrated_analysis.py:278
 # La evidencia queda en STATUS.md y en el historial de git.
 #
-# SE CONSERVA event_blackout.py y GET /blackout/status: es independiente (no
-# referencia _calls_*), y la supresion de planes en eventos macro sigue siendo
-# una proteccion vigente.
+# DOCTRINA 2026-11-28: event_blackout.py y GET /blackout/status se RETIRARON
+# con el motor de reglas (la supresion de planes era maquinaria de trading).
 # ---------------------------------------------------------------------------
+
 # Auth guard for POST/PUT endpoints (Part 2)
 async def _require_auth(request: Request):
     """Check X-Bridge-Token header against BRIDGE_TOKEN.
@@ -1780,7 +1780,7 @@ def _attach_dom_context(data: dict) -> dict:
         # ONE bet, not two confirmations. Surfaced so consumers cannot double-count.
         corr = data.get("correlation") if isinstance(data.get("correlation"), dict) else {}
         if not corr:
-            corr = {"note": "SUI-SOL correlate 0.811 (15m) / 0.679 (1h) per rules.json "
+            corr = {"note": "SUI-SOL correlate 0.811 (15m) / 0.679 (1h) "
                             "rule 9 — treat same-direction SUI+SOL as ONE bet"}
             data["correlation"] = corr
     except Exception as e:  # noqa: BLE001 - enrichment must never break the feed
@@ -1890,7 +1890,7 @@ async def indicators_all():
 async def live_indicators():
     """Return latest values from ATAS LiveExporter indicator.
 
-    Enriched with the bridge-computed `imbalance_pct_ema` so rules.json rules 6
+    Enriched with the bridge-computed `imbalance_pct_ema` (reglas 6/7 retiradas;
     and 7 can actually be evaluated on this leg (see _attach_dom_context).
     """
     try:
@@ -2178,7 +2178,7 @@ def _atas_target_status() -> dict:
 
 
 def _cvd_warmup_summary() -> dict:
-    """Per-symbol CVD warmup state for the rules.json gate check."""
+    """Per-symbol CVD warmup state (el gate de reglas fue retirado)."""
     out = {}
     with _CVD_LOCK:
         for sym, st in _cvd_state.items():
@@ -2715,25 +2715,6 @@ def _build_fast_analysis(ticker: str) -> str:
     bid_cum = dom.get("cumulative_bid_vol", 0)
     ask_cum = dom.get("cumulative_ask_vol", 0)
 
-    # Deterministic rule checks (NO scoring: the weighted bias was removed —
-    # its v3.4.1 weights measured anti-predictive; the only scoring authority
-    # is the percentile scorecard in reader/verdict.py).
-    from signal_engine import build_snapshot_from_live, compute_signal
-    cvd_st = _cvd_get(ticker)
-    snap = build_snapshot_from_live(live, cvd_st)
-    sig = compute_signal(snap) if snap else None
-
-    rule_lines = ""
-    if sig:
-        extra = []
-        if sig.rule_2_exhaustion:
-            extra.append("⚠️ Rule 2: CVD exhaustion — no continuation call")
-        if sig.data_coverage < 0.75:
-            extra.append(f"🌫 Coverage {sig.data_coverage:.2f} — sin datos para apoyar un plan")
-        rule_lines = "\n".join(f"<i>{r}</i>" for r in extra)
-    else:
-        rule_lines = ""
-
     # CVD display
     if cvd_st and cvd_st.get("bars", 0) > 0:
         cvd_val = cvd_st["cvd"]
@@ -2782,10 +2763,6 @@ def _build_fast_analysis(ticker: str) -> str:
         f"<b>📈 CVD</b>",
         cvd_line,
     ]
-    if rule_lines:
-        lines.append("")
-        lines.append("<b>⚖️ REGLAS (rules.json)</b>")
-        lines.append(rule_lines)
     return "\n".join(lines)
 
 
@@ -3057,124 +3034,6 @@ async def reset_all(request: Request):
 
 
 # ---------------------------------------------------------------------------
-# Quant Alert Engine buffer
-# ---------------------------------------------------------------------------
-quant_buffers: dict[str, deque] = defaultdict(
-    lambda: deque(maxlen=BUFFER_MAXLEN)
-)
-quant_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
-
-# Active filter: only store/send alerts matching this symbol + timeframe
-quant_filter: dict = {"symbol": "", "timeframe": ""}
-
-
-@app.post("/quant/filter")
-async def quant_set_filter(request: Request):
-    """Set active filter for quant alerts."""
-    await _require_auth(request)
-    try:
-        raw = await request.body()
-        body = _json.loads(raw) if raw else {}
-        quant_filter["symbol"] = body.get("symbol", "").upper()
-        quant_filter["timeframe"] = body.get("timeframe", "")
-        log.info("QUANT filter set: symbol='%s' timeframe='%s'", quant_filter["symbol"], quant_filter["timeframe"])
-        return {"status": "ok", "filter": dict(quant_filter)}
-    except Exception as e:
-        log.warning("Quant filter error: %s", e)
-        return {"status": "error", "message": str(e)}
-
-
-@app.get("/quant/filter")
-async def quant_get_filter():
-    """Return current quant alert filter."""
-    return dict(quant_filter)
-
-
-@app.post("/quant-alert")
-async def quant_alert_endpoint(request: Request):
-    """Receive alerts from Quant Alert Engine and store in buffer."""
-    await _require_auth(request)
-    try:
-        raw = await request.body()
-        body = _json.loads(raw) if raw else {}
-        symbol = body.get("symbol", "UNKNOWN").split("/")[0].split(":")[0]
-        signal_type = body.get("signal_type", "SIGNAL")
-        signal_name = body.get("signal_name", "")
-        price = body.get("price", 0)
-        timeframe = body.get("timeframe", "")
-        color = body.get("color", "info")
-        now = time.time()
-
-        # Check filter
-        sf = quant_filter.get("symbol", "")
-        tf = quant_filter.get("timeframe", "")
-        if sf and symbol.upper() != sf:
-            return Response(content="FILTERED", status_code=200)
-        if tf and timeframe != tf:
-            return Response(content="FILTERED", status_code=200)
-
-        entry = {
-            "source": "quant_engine",
-            "signal_type": signal_type,
-            "signal_name": signal_name,
-            "precio": str(price) if price else "?",
-            "timeframe": timeframe,
-            "color": color,
-            "raw": f"[{signal_type}] {signal_name} @ {price}",
-            "ts": now,
-        }
-
-        async with quant_locks[symbol]:
-            quant_buffers[symbol].append(entry)
-            enrich_buffer_ages(quant_buffers[symbol], now)
-
-        log.info("QUANT alert: %s %s %s @ %.2f", symbol, signal_type, signal_name, price)
-
-        return Response(content="OK", status_code=200)
-
-    except Exception as e:
-        log.exception("Quant alert error")
-        return Response(content="ERROR: " + str(e), status_code=200)
-
-
-@app.get("/quant/{symbol}")
-async def quant_state(symbol: str):
-    """Return quant alerts for a symbol."""
-    sym = symbol.upper().strip()
-    # Return empty window instead of 404 for idle symbols — consistent
-    # with /state/{ticker} fix. Clients polling empty buffers get 200
-    # with window_size 0, not an error.
-    if sym not in quant_buffers:
-        # Also check stripped suffix (SOL vs SOLUSDT alias)
-        base = sym[:-4] if sym.endswith("USDT") else sym
-        alt = base if base in quant_buffers else (base + "USDT" if (base + "USDT") in quant_buffers else None)
-        if alt is None:
-            return {"symbol": sym, "window_size": 0, "alerts": [], "note": "buffer empty — no quant alerts yet"}
-        sym = alt
-    async with quant_locks[sym]:
-        snapshot = list(quant_buffers[sym])
-    return {"symbol": sym, "window_size": len(snapshot), "alerts": snapshot}
-
-
-@app.get("/quant")
-async def quant_state_all():
-    """Return all quant alerts."""
-    live = _live_indicator_symbols()
-    result = {}
-    now = time.time()
-    for sym, buf in quant_buffers.items():
-        if sym.upper() not in live:
-            continue
-        async with quant_locks[sym]:
-            alerts = [a for a in buf
-                      if now - (a.get("ts", 0) or 0) <= _LIVE_MAX_AGE_SECONDS]
-        if not alerts:
-            continue
-        result[sym] = {"window_size": len(alerts), "alerts": alerts}
-    return result
-
-
-# ---------------------------------------------------------------------------
 # Trade call endpoints
 # ---------------------------------------------------------------------------
 def _telegram_send_sync(text: str) -> bool:
@@ -3236,20 +3095,6 @@ def _plan_alert_text(c: dict) -> str:
     return "\n".join(lines)
 
 
-
-
-# ---------------------------------------------------------------------------
-# Event blackout — GET /blackout/status
-# ---------------------------------------------------------------------------
-@app.get("/blackout/status")
-async def blackout_status():
-    """Return blackout window status (FOMC/CPI/NFP + crypto events)."""
-    try:
-        import event_blackout  # type: ignore
-        return event_blackout.status()
-    except Exception as e:
-        # Fallback inline if module not available
-        return {"blackout": False, "suppress_plans": False, "reason": f"event_blackout unavailable: {e}", "upcoming": []}
 
 
 # ---------------------------------------------------------------------------

@@ -46,9 +46,11 @@ foreach ($p in $supers) {
 }
 if ($supers.Count -eq 0) { Write-Host "  no habia supervisor corriendo" -ForegroundColor DarkGray }
 
-# 2) Luego los hijos (grabador / notificador) que puedan quedar vivos.
+# 2) Luego los hijos del reader (brief de fases y, si quedara alguno vivo de
+#    antes de la doctrina de solo-lectura, el grabador / notificador retirados).
 $kids = @(Get-CimInstance Win32_Process |
-          Where-Object { ($_.CommandLine -like '*verdict_recorder*' -or
+          Where-Object { ($_.CommandLine -like '*phase_brief*' -or
+                          $_.CommandLine -like '*verdict_recorder*' -or
                           $_.CommandLine -like '*verdict_notify*') -and
                          -not (Test-IsSelf ([int]$_.ProcessId)) })
 foreach ($p in $kids) {

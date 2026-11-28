@@ -54,9 +54,8 @@ $Logs = @(
   @{ Name = 'reader\supervisor_stdout.log';             CapMB = 2;  Keep = 2 },
   @{ Name = 'reader\supervisor_stderr.log';             CapMB = 2;  Keep = 2 },
   @{ Name = 'reader\supervisor_launch.log';             CapMB = 1;  Keep = 2 },
-  @{ Name = 'quant-alert-engine\qae_stdout.log';        CapMB = 10; Keep = 2 },
-  @{ Name = 'quant-alert-engine\qae_stderr.log';        CapMB = 2;  Keep = 2 },
-  @{ Name = 'quant-alert-engine\qae_supervisor.log';    CapMB = 1;  Keep = 2 },
+  # 2026-11-28: las entradas de quant-alert-engine se retiraron con el
+  # componente (doctrina de solo-lectura).
   @{ Name = 'scripts\engines_watchdog.log';             CapMB = 1;  Keep = 2 }
 )
 

@@ -20,9 +20,9 @@ QUE ES Y QUE NO ES
 ==================
 Clasificacion mecanica: posicion en el rango 24h, minimos/mx crecientes
 (1h, 12v vs 12v previas), profundidad de corrida. Es estructura, no senal:
-ninguna linea de aqui decide un sesgo (eso sigue siendo verdict.py, Reglas
-6/7). El scanner (:8090) aporta el veredicto multi-venue por par, que hoy
-se publica tal cual (neutral/score).
+ninguna linea de aqui decide un sesgo ni sugiere una entrada (el repo es de
+solo lectura y analisis; el motor de reglas fue retirado 2026-11-28). El
+scanner (:8090) aporta el registro de pares y su cobertura multi-venue.
 
 Uso:
   python phase_brief.py --once --dry-run   # ver el brief sin enviar
@@ -90,7 +90,7 @@ def save_state(st: dict) -> None:
 
 
 def sweep() -> list[dict]:
-    """Una fila por par: metricas de estructura 24h + veredicto scanner.
+    """Una fila por par: metricas de estructura 24h + cobertura scanner.
 
     Los pares salen del PROPIO /rank del scanner (fuente de verdad del
     registro) — añadir un par al scanner basta para que aparezca aqui.
@@ -119,7 +119,7 @@ def sweep() -> list[dict]:
             "name": name, "last": last, "pos": pos, "hl": hl, "lh": lh,
             "from_lo": (last / lo - 1) * 100 if lo else 0.0,
             "chg": float(t["priceChangePercent"]),
-            "dir": sc.get("direction", "?"), "score": sc.get("score"),
+            "n_venues": sc.get("n_venues"),
         })
     return rows
 
@@ -165,13 +165,12 @@ def compose(rows: list[dict]) -> str:
             L.append(title)
             L.extend(groups[key])
             L.append("")
-    live = [r for r in rows if r["score"] is not None]
-    if live and all(r["dir"] == "neutral" for r in live):
-        L.append("Scanner multi-venue: neutral en todos los pares — sin "
-                 "consenso de flujo direccional.")
-    elif live:
-        con_lado = [f"{r['name']} {r['dir']}/{r['score']}" for r in live if r["dir"] != "neutral"]
-        L.append("Scanner con lado: " + (", ".join(con_lado) if con_lado else "ninguno"))
+    live = [r for r in rows if r["n_venues"] is not None]
+    if live:
+        det = ", ".join(f"{r['name']} {r['n_venues']}v" for r in live
+                        if (r["n_venues"] or 0) >= 1)
+        L.append(f"Scanner multi-venue midiendo {len(live)} pares" +
+                 (f" ({det})" if det else ""))
     # Estadística de episodio (2026-11-14): los pares débiles con caída fuerte
     # llevan una línea de piso estadístico — distribución condicional de su
     # propio histórico (scripts/episode_stats.py), NO predicción.
@@ -195,8 +194,8 @@ def compose(rows: list[dict]) -> str:
         pass
     # (2026-11-15) La "vigilancia temprana" se RETIRO (9670195): su bloque y
     # sus banderas viejas no deben aparecer en el brief.
-    L.append("(estructura 24h en barras 1h; clasificacion mecanica, "
-             "no sesgo de Reglas 6/7)")
+    L.append("(estructura 24h en barras 1h; clasificacion mecanica — "
+             "lectura, no senal)")
     return "\n".join(L)
 
 

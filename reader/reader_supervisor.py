@@ -1,10 +1,12 @@
-"""Supervisor del grabador + notificador del redesigned reader.
+"""Supervisor del reader: el brief de fases como servicio siempre-activo.
 
 POR QUE EXISTE
 ==============
-El grabador y el notificador eran procesos de mi sesión: al cerrarla paraban, y
-con ellos se perdía la evidencia que justificó todo el rediseño. Esto los
-convierte en servicios que sobreviven cierres de sesión y reinicios del motor.
+El brief de fases es lectura y análisis, y como todo proceso de sesión moriría
+al cerrarla. Esto lo convierte en servicio que sobrevive cierres de sesión y
+reinicios del motor. DOCTRINA 2026-11-28: el grabador de veredictos, el
+notificador de sesgo y la vigilancia temprana fueron retirados con el motor de
+reglas — el único hijo que queda es phase_brief.py.
 
 POLÍTICA DE REINICIO (corregida tras el incidente de los "Already running")
 ==========================================================================
@@ -44,32 +46,18 @@ STATUS = HERE / "supervisor_status.json"
 # Python 3.12: el mismo intérprete que el motor, con aiohttp/pandas.
 PYTHON = r"C:\Users\Lenovo\AppData\Local\Programs\Python\Python312\python.exe"
 
-RECORDER = HERE / "verdict_recorder.py"
-NOTIFIER = HERE / "verdict_notify.py"
 # 2026-10-24 — brief de FASES multi-par. Sustituye al digest de 15 min (el
 # usuario pidio analisis de fase estilo trader, no plantilla de un simbolo).
 # Se auto-limita por tiempo en el propio script y comparte marcador
 # (phase_state.json) con el cron del agente, que manda la version redactada
 # por el modelo mientras la app esta abierta; este es el suelo siempre-activo.
+#
+# DOCTRINA 2026-11-28: es el UNICO hijo que queda. El grabador de veredictos,
+# el notificador de cambios de sesgo y la vigilancia temprana se retiraron con
+# el motor de reglas — este repo es de solo lectura y analisis.
 PHASE_NOTIFIER = HERE / "phase_brief.py"
-# 2026-11-12 — capa de VIGILANCIA TEMPRANA: banderas AMARILLAS de
-# pre-posicionamiento (funding extremo + estabilización 8h + primer swing a
-# favor). Jamás señales ni sesgo; auto-throttle 5 min dentro del script;
-# cada bandera se graba en watch_flags.jsonl para medir hit-rate antes de
-# promover nada (misma disciplina que mató a las reglas 1/2/4 del scanner).
-WATCH_EARLY = HERE / "watch_early.py"
 
-# Ritmo de cada hijo. El grabador cada 30s (la granularidad del footprint es de
-# barra, asi que mas fino no anade nada); el notificador cada 60s.
-RECORD_EVERY_S = 30.0
-NOTIFY_EVERY_S = 60.0
-# Digest ejecutivo a Telegram: cada 15 min. Lo aplica verdict_notify.py
-# (DIGEST_EVERY_S), no este bucle: el supervisor llama al notificador en cada
-# ciclo y el notificador decide si toca por tiempo. Asi el intervalo se cambia
-# en un solo sitio y no hace falta tocar el supervisor.
-DIGEST_EVERY_S = 900.0
-
-# Codigo que el notificador usa para decir "ya hay otro servicio".
+# Codigo que un hijo usa para decir "ya hay otro servicio".
 ALREADY_RUNNING_EXIT = 3
 
 # Techo de fallos rapidos antes de PAUSAR (ya no de rendirse).
@@ -82,18 +70,9 @@ RETRY_BACKOFF_S = 60.0
 RETRY_BACKOFF_MAX_S = 300.0
 MAX_RETRY_ATTEMPTS = 20
 
-# Contrato de codigos de salida del grabador (verdict_recorder.RECORDED/SKIP/
-# FAIL, y tests/test_supervisor_health.py lo fija). Los tres viven aqui para que
-# el supervisor no tenga que importar al grabador (que abre base y red).
-RECORDER_RECORDED = 0   # se escribio fila
-RECORDER_SKIP = 2       # "ATAS sin dato": condicion NORMAL, no consume crashes
-RECORDER_FAIL = 1       # error real del proceso
 # Codigo convencional de timeout (coreutils 124). Se devuelve en vez de 0 para
 # que un hijo colgado no pueda parecer sano.
 CHILD_TIMEOUT = 124
-# Si el grabador lleva esto de seguido sin registrar, ya no es "ATAS parpadeo":
-# es un servicio que no da servicio, y tiene que verse en el status.
-MAX_CONSECUTIVE_SKIPS = 60      # ~30 min con RECORD_EVERY_S=30
 # 2026-10-15 — Cadencia del CARRIL LENTO, al que se pasa cuando ya se agoto el
 # tope de reintentos. Antes se devolvia 1 y el proceso MORIA (ver la rama).
 RETRY_EXHAUSTED_S = 1800.0      # 30 min entre intentos ya agotado el tope
@@ -289,7 +268,8 @@ def run_child(script: Path, args: list[str], timeout: float) -> tuple[int, str]:
 
 
 def cycle(dry_run: bool = False) -> tuple[bool, str]:
-    """Un ciclo: graba un veredicto y evalua notificar. Devuelve (ok, msg)."""
+    """Un ciclo: lanza el brief de fases (respeta su marcador de tiempo).
+    Devuelve (ok, msg)."""
     st = {}
     if STATUS.exists():
         try:
@@ -299,124 +279,23 @@ def cycle(dry_run: bool = False) -> tuple[bool, str]:
     st["last_cycle"] = time.time()
     st["last_cycle_iso"] = datetime.now().isoformat()
 
-    rc_r, out_r = run_child(RECORDER, ["record"], timeout=90)
-
-    # 2026-10-13 — BUG QUE HACIA FALTA EL RESOLVER.
-    #
-    # El ciclo ejecutaba UN solo hijo: verdict_recorder.py record. Graba el
-    # veredicto, pero `record` NO resuelve nada: resolve es un subcomando
-    # aparte (verdict_recorder.py do_resolve). Nadie lo llamaba. Medido:
-    #
-    #     2026-10-07   1003 filas   1003 resueltas (100,0%)
-    #     2026-10-11     87 filas      0 resueltas (  0,0%)
-    #     2026-10-12    285 filas      0 resueltas (  0,0%)
-    #     2026-10-13    903 filas      0 resueltas (  0,0%)
-    #
-    # Las 1.205 filas resueltas son exactamente las anteriores al 11-oct: el
-    # resolver se dejo de lanzar ese dia y nadie lo noto porque el grabador
-    # seguia dando rc=0 y el supervisor logueaba "recorded ... bias=NEUTRAL"
-    # como si todo fuera bien.
-    #
-    # Por que importa mas de lo que parece: forward_return es lo unico que
-    # convierte un veredicto en evidencia. Sin el, desde el 11-oct el motor
-    # acumula filas que nadie puede medir, y TODA calibracion futura — la
-    # regla 6 incluida — se hace sobre las 1.205 antigas o no se hace.
-    #
-    # Se resuelve antes de notificar: notificar un veredicto cuyo resultado ya
-    # se conoce evita el "sesgo sin cambio" sobre una fila que si cambia.
-    # 2026-10-15 — SEPARAR "no hay dato" de "fallo el proceso".
-    #
-    # Antes TODO pasaba por `rc_r == 0`: con ATAS caido el SKIP salia con rc=1
-    # y el ciclo entero se comportaba como un crash (fallo el resolve, fallo el
-    # notify, sumaba fails). Medido: 5 SKIP seguidos pausaban el servicio y 20
-    # mas lo rendian con gave_up=true, y NADA lo relanzaba despues.
-    #
-    # `healthy` = el proceso funciono (0 grabo, 2 no habia dato). Solo eso
-    # consume el presupuesto de crashes. `recorded` = ademas escribio fila, y
-    # eso es lo que exige notificar.
-    healthy = rc_r in (RECORDER_RECORDED, RECORDER_SKIP)
-    recorded = rc_r == RECORDER_RECORDED
-
-    # resolve usa klines de Binance, NO el puente: una caida de ATAS no debe
-    # impedir resolver las filas pendientes de antes. Antes se gateaba con
-    # rc_r == 0, asi que durante toda la caida de ATAS no se resolvia nada —
-    # exactamente el incidente documentado arriba (1.163 filas sin medir).
-    rc_v = None
-    out_v = "no-op"
-    if healthy:
-        rc_v, out_v = run_child(RECORDER, ["resolve"], timeout=120)
-        st["resolver_rc"] = rc_v
-        st["resolver_tail"] = out_v.strip().splitlines()[-1] if out_v.strip() else ""
-        # Antes solo se guardaba el ultimo `resolver_rc` y nadie acumulaba
-        # fallos: Binance devolviendo 418 podia estar rompiendo TODA la
-        # medicion durante semanas con consecutive_failures: 0 y sin aviso.
-        st["resolver_consecutive_failures"] = (
-            st.get("resolver_consecutive_failures", 0) + 1 if rc_v != 0 else 0)
-    else:
-        st["resolver_rc"] = None
-        st["resolver_tail"] = "no se resuelve: el grabador fallo (no es un SKIP)"
-    st["recorder_rc"] = rc_r
-    st["recorder_tail"] = out_r.strip().splitlines()[-1] if out_r.strip() else ""
-
-    # El notificador solo se evalua si el grabador registro algo justo antes:
-    # notificar sin dato nuevo es re-notificar el mismo veredicto.
-    #
-    # BUG QUE CASI SE ENTREGA: esto llamaba al notificador con --dry-run, asi
-    # que NUNCA enviaba nada y la Fase 4 entera era decoracion — el mismo fallo
-    # de "un control que se calcula, se imprime y nunca se consume". Se envia de
-    # verdad; el anti-spam lo garantiza el CAMBIO DE SESGO del notificador, no
-    # un dry-run aqui.
-    if recorded and "recorded" in out_r:
-        # 2026-10-24 — el digest de 15 min se RETIRA: el usuario pidió que a
-        # Telegram llegue el brief de fases (phase_brief.py) en su lugar.
-        # El aviso por CAMBIO DE SESGO sigue inmediato; sin --digest.
-        nargs = ["--once"] + (["--dry-run"] if dry_run else [])
-        rc_n, out_n = run_child(NOTIFIER, nargs, timeout=150)
-        st["notify_rc"] = rc_n
-        st["notify_mode"] = "dry-run" if dry_run else "send"
-        st["notify_tail"] = out_n.strip().splitlines()[-1] if out_n.strip() else ""
-        st["notify_consecutive_failures"] = (
-            st.get("notify_consecutive_failures", 0) + 1 if rc_n != 0 else 0)
-    else:
-        st["notify_rc"] = None
-        st["notify_mode"] = None
-        st["notify_tail"] = "sin veredicto nuevo: no se evalua notificacion"
-
-    # Brief de fases multi-par (2026-10-24). Fuera de la puerta `recorded`:
-    # barre scanner + Binance, no depende del veredicto ATAS. El script se
-    # auto-limita por tiempo y respeta el marcador del cron del agente.
+    # Brief de fases multi-par (2026-10-24). Barre scanner + Binance; el
+    # script se auto-limita por tiempo y respeta el marcador del cron del
+    # agente. DOCTRINA 2026-11-28: unico hijo del supervisor — lectura y
+    # análisis, sin veredictos ni notificaciones de sesgo.
     pargs = ["--once"] + (["--dry-run"] if dry_run else [])
     rc_p, out_p = run_child(PHASE_NOTIFIER, pargs, timeout=180)
     st["phase_rc"] = rc_p
     st["phase_tail"] = out_p.strip().splitlines()[-1] if out_p.strip() else ""
 
-    # Vigilancia temprana (2026-11-12): mismo patrón que el brief de fases.
-    # Fuera de la puerta `recorded`; el script decide por throttle y cooldown.
-    wargs = ["--once"] + (["--dry-run"] if dry_run else [])
-    rc_w, out_w = run_child(WATCH_EARLY, wargs, timeout=120)
-    st["watch_rc"] = rc_w
-    st["watch_tail"] = out_w.strip().splitlines()[-1] if out_w.strip() else ""
-
-    # Sin dato seguido: SE VE, pero no es un crash del proceso, asi que no
-    # consume el presupuesto de reintentos. Matar el servicio porque ATAS este
-    # caido era exactamente lo que dejaba al reader muerto y sin relanzador
-    # (el unico relanzador es el acceso Reader.lnk de Inicio de sesion).
-    skips = (st.get("consecutive_skips", 0) + 1) if rc_r == RECORDER_SKIP else 0
-    st["consecutive_skips"] = skips
-    st["no_data"] = bool(skips >= MAX_CONSECUTIVE_SKIPS)
-    if skips == MAX_CONSECUTIVE_SKIPS:
-        log(f"ATAS sin dato {skips} ciclos seguidos (~"
-            f"{skips * RECORD_EVERY_S / 60:.0f} min): servicio vivo y listo para "
-            f"reanudar solo. ultimo: {st['recorder_tail'][:70]}")
-
-    ok = healthy
+    ok = rc_p == 0
     write_status(st)
-    return ok, st.get("recorder_tail", "")
+    return ok, st.get("phase_tail", "")
 
 
 def _loop_body(interval: float, dry_run: bool = False) -> int:
-    log(f"reader supervisor started (interval {interval:.0f}s, child "
-        f"=record + notificar si cambia)")
+    log(f"reader supervisor started (interval {interval:.0f}s, hijo "
+        f"=phase_brief)")
     signal.signal(signal.SIGINT, lambda *_: sys.exit(0))
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     fails = 0
@@ -607,10 +486,7 @@ def do_status() -> int:
               "degraded", "degraded_at", "retry_attempt", "recovered_at"):
         if k in st:
             print(f"  {k:14s} {st.get(k)}")
-    for k in ("recorder_rc", "recorder_tail", "consecutive_failures",
-              "consecutive_skips", "no_data", "resolver_rc", "resolver_tail",
-              "resolver_consecutive_failures", "notify_rc", "notify_tail",
-              "notify_consecutive_failures"):
+    for k in ("consecutive_failures", "phase_rc", "phase_tail"):
         print(f"  {k:14s} {st.get(k)}")
     if st.get("gave_up"):
         print("  AVISO: gave_up=true — NADA relanza el supervisor; hace falta "

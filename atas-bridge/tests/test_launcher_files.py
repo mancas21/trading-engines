@@ -61,7 +61,10 @@ def launchers():
 def test_the_discovery_is_not_vacuous():
     """Si el descubrimiento se rompe, la guardia se volveria vacua en silencio."""
     files = launchers()
-    assert len(files) >= 8, f"solo {len(files)} .bat/.cmd encontrados bajo {ROOT}"
+    # 2026-11-28: los launchers de QAE/execution se retiraron con sus
+    # componentes (doctrina de solo-lectura). Quedan 4: bridge, reader y los
+    # dos del scanner.
+    assert len(files) >= 4, f"solo {len(files)} .bat/.cmd encontrados bajo {ROOT}"
 
 
 def test_no_launcher_contains_non_ascii_bytes():
