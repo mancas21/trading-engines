@@ -129,3 +129,13 @@ quant-alert-engine/card_live/raw/
 # pipeline lo reescribe. (El fichero ya estaba en el indice: salio con
 # `git rm --cached`, sin borrarlo.)
 backtest_prompts100/eqs.npy
+
+# 2026-11-28 — snapshots de runtime del modulo openmarket-brief: los .json
+# y _card_live.png son outputs que los scripts reescriben en cada pasada
+# (mismo criterio que reader/phase_state.json). El codigo queda versionado.
+openmarket-brief/*.json
+openmarket-brief/_card_live.png
+
+# 2026-11-28 — estado del plugin Mimosa: finding-ledger, historial de runs
+# y hook-state con baselines por sesion. Estado de herramienta ajena al repo.
+.mimosa/
