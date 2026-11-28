@@ -167,6 +167,12 @@ def fear_greed() -> dict:
     return get("/api/index/fear-greed-history")
 
 
+def whoami() -> dict:
+    """Estado de la suscripción de la key (diagnóstico: si dice 'Invalid API
+    key' mientras el resto dice 'Upgrade plan', la key NO es del API v4)."""
+    return get("/api/user/account/subscription")
+
+
 # ── CLI ─────────────────────────────────────────────────────────────────────
 
 def _print(label: str, data: dict) -> None:
@@ -220,6 +226,8 @@ def main() -> int:
     ap.add_argument("--ls", metavar="SYM")
     ap.add_argument("--taker", metavar="SYM")
     ap.add_argument("--fear", action="store_true")
+    ap.add_argument("--whoami", action="store_true",
+                    help="estado de la suscripción de la key")
     ap.add_argument("--board", action="store_true")
     a = ap.parse_args()
     if a.board:
@@ -236,6 +244,8 @@ def main() -> int:
         _print(f"long/short {a.ls}", long_short(a.ls))
     elif a.taker:
         _print(f"taker {a.taker}", taker_buy_sell(a.taker))
+    elif a.whoami:
+        _print("suscripción", whoami())
     elif a.fear:
         fg = fear_greed()
         if isinstance(fg, list) and fg:
