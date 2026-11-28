@@ -17,7 +17,6 @@ reader, signal_engine/event_blackout del bridge) está en el historial de git
 | `atas-bridge/` | **Puente de datos ATAS (cerrado)** + feeds Binance DOM/CVD. Recibe del exportador C# cuando ATAS se abre a propósito y sirve `/dom /cvd /indicators /state`. Sin señales ni reglas | `:8000` · `bridge_server.py` |
 | `reader/` | **Lector multi-fuente + brief de fases**: live_reader (estructura de klines + macro) y phase_brief (clasificación mecánica 24h a Telegram, sin sesgo) | `phase_brief.py`, `live_reader.py` |
 | `openmarket-brief/` | **Brief OpenMarket**: screen diario + tarjeta live a Telegram desde el MCP de OpenMarket (read-only, sin claves de exchange) | `om_brief.py` |
-| `reader/coinglass.py` | **Fuente Coinglass** (derivados cross-exchange): funding por exchange, OI por exchange, liquidaciones 1/4/12/24h, long/short, taker, Fear & Greed. Key en `atas-bridge/.env` (`COINGLASS_API_KEY`) | `coinglass.py --board` |
 | `backtest_prompts100/` | **Análisis de backtest** (histórico): batería de 100 prompts, resultados y docs. Nada corre en vivo | `run_all.py` |
 | `automation/` | Ops de lectura: export CSV de reader.db, reportes, backups de DBs, health-check | `health_check.py` |
 | `docs/` | Auditorías y triajes históricos (la justificación de por qué todo esto se retiró) | — |

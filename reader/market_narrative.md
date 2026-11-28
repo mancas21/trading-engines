@@ -43,6 +43,17 @@ fueron REMOVIDAS ese mismo día a petición del usuario — sin capa de alertas
 personal de la Platform API (footprint/TPO/order book — el reemplazo real
 del order-flow sin ATAS).
 
+**15:54 delta (1h después):** PEPE ROMPIÓ la micro-base 0.00339-0.00341
+(0.003350, −5.2% 24h, pos 0.04) con OI subiendo a +11.3%/24h y funding
+−0.069%/8h — los cortos siguen apilando, no capitulan; nuevo territorio sin
+referencia local, piso gemelo 0.002985 (p25 0.002707). BTC funding se REVIRTIÓ
+arriba: +0.0048%/8h (+5.2% APR, desde +1.8%) con OI +0.6% — largos comprando
+el dip y pagando funding = combustible de liquidación-larga, lo contrario de
+la capitulación. ARB pos 0.02 pegado al mínimo con OI −1.6% y funding positivo
+(long-trap armado). SUI pos 0.04, a +1.4% del piso 0.644 — prueba inminente.
+Skews 24h 0.47-0.50 en todo el tablero: sin pánico de tape. Coinglass sigue
+bloqueado (401 Upgrade plan — cuenta sin plan activo).
+
 ---
 
 ## RÉGIMEN DE MERCADO (2026-11-28 19:55, brief 12 pares)
