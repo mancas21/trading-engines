@@ -45,6 +45,9 @@ notificadores de sesgo, vigilancias tempranas, grabadores de veredictos.
 
 ## 4. Reglas de vida del repo
 
+- Las fuentes nuevas se agregan como **módulos de lectura** (patrón
+  `reader/coinglass.py`, `reader/polymarket_direct.py`): host fijo, params
+  validados, key por .env, sin lógica de señal.
 - Los briefs (phase_brief, openmarket-brief) son **lectura mecánica o
   sintetizada**; ninguna línea sugiere entrada ni sesgo.
 - El ledger del scanner es una **medición** (direction=0, candidate=0 para
