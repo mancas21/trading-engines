@@ -473,3 +473,67 @@ LS 0.6551 (shorts cargados pagando funding) → riesgo de squeeze si se defiende
 0.2376. ATR percentil 0, expansión −0.20, expected move 1.51%/16 barras.
 CoinGecko 429 (no disponible esta lectura, no se estimó); Polymarket 0 mercados
 abiertos para JUP. Gate vivo vía exporter (NEUTRAL, reglas retiradas), sin plan.
+
+**03-dic 18:05 COT — JUP (live analysis; WS1 chart 15m + WS2 MarketDepth + Trade Tape):**
+Tablero: BTC 53.537 (−9,4% 24h, rango 50.819–59.618, pos 31%) y XRP −7,8% lideran
+la caída; JUP es la excepción: 0,2373–0,2382 (+2,0% 24h, rango 0,2067–0,2417, pos
+87%). episode_stats: dd vs máx 7d −6,5% | 30d −13,2% | 90d −38,9% | ATH −87,2%;
+BTC 24h −9,1% → IDIOSINCRÁTICO (rel +13,1pp); n=521 gemelos; forward 72h mediana
+−0,2% | 7d −1,6%; piso adicional 10d mediana 0,2138 (p25 0,1949, peor decil
+0,1764); recuperación al 95% del máx 7d en 30d: 83% de las veces (mediana 2 días).
+Chart 15m (TakeProfit WS1): caída desde ~0,2500 (2-dic) hasta mínimo 0,2067 (3-dic
+~07:00) y reversión en V; el precio cotiza bajo la línea de la orden Sell Limit
+0,2449 (65 JUP, del usuario — NO tocada) y cerca del techo del rebote. La leyenda
+del chart es canvas: no legible por DOM (límite conocido), niveles leídos
+visualmente y por tanto aproximados.
+WS2 MarketDepth: 0,2380, spread 1 (0,04%); B 63% (999,64K) vs S 37% (599,64K);
+muros ask 0,2391–0,2392 (≈359–416K) y bid 0,2375 (84,81K) / 0,2374 (63,08K), con
+profundidad acumulada bid 0,2371–0,2367 en 416–534K. Tape: 2,6 prints/s, 10s Δ
++8.004 con prints subiendo 0,2380→0,2382 (compra agresiva).
+Feed JUPUSDT (bridge): CVD 60m −87.809 (buy 45,0–46,1%) → la hora es vendedora
+aunque el precio sostenga; DOM imbalance +23,8% (EMA +22,4%); funding +0,00005
+(neutro), OI 52,10M (+1,3% 24h), LS 0,7114 con 41,57% long / 58,43% short — los
+cortos son ahora mayoría (el 2-dic era 50,5% long).
+Scanner: 4 venues vivas; book_imb_5 binance +0,38 / kraken +0,46 / okx +0,13 /
+bybit +0,02 (todos bid); touch_imbalance bybit 0,996 / binance 0,919 / okx 0,784 /
+kraken 0,259; flow_by_venue okx 0,87 / binance 0,61 / bybit 0,58; spread mediano
+8,4 bps, el más ancho del tablero (kraken 10,9 / okx 8,4 / binance y bybit 4,2).
+Capitulation gauge (12 pares): JUP SIN FIRMA (funding +0,0001 vs p10 −0,0163, OI
++1,3% 24h); SOL "FUNDING EXTREMO, OI NO SANGRA" (−0,0132, OI +21,6%); 1000PEPE
+"FUNDING EXTREMO, OI EN CONTRACCIÓN" (−0,0686, OI −6,7%) — el único con
+combustible quemándose; BTC sin firma con OI +3,4% sobre −9,3% de precio.
+Liquidaciones del bridge: lista vacía en la ventana capturada (no se puede
+declarar que no las haya).
+Triggers que cambian la lectura: perder 0,2374–0,2371 (muros bid) y 0,2359 (238K
+en el DOM del bridge) abre el rango medio; sostener 0,2392 con delta positivo y
+cierre 15m sobre 0,2417 (máx 24h) extiende el rebote; funding de JUP girando a
+negativo con OI sangrando = firma de suelo (hoy no la hay).
+Modo READ-ONLY: sin plan, sin señal. Fuentes: bridge :8000 (12/12 símbolos live),
+scanner :8090 (12 pares, 4 venues; NVDA/SPCX 3v), TakeProfit (chart 15m + WS2
+DOM/tape), CoinGecko (macro), Binance fapi 24h.
+
+**03-dic 18:12 COT — CORRECCIÓN de la entrada anterior (verificación de muros):**
+los niveles de la lectura de las 18:05 NO se sostienen como muros.
+1) 0,2374–0,2371 nunca fueron muros: eran niveles ordinarios (31–61K) que el
+precio ya atravesó. Precio 0,2382 (18:03) → 0,2365 (18:11): esos precios están
+ahora en el lado ask (0,2371 22,1K / 0,2372 60,4K / 0,2373 34,5K / 0,2374 31,2K
+en el bridge; 39,3K / 61,5K / 44,5K / 35,0K en el ladder de TakeProfit). El
+trigger "perder 0,2374–0,2371" ya se cumplió.
+2) 0,2359 con 238K NO es un muro: fue una orden de UNA sola muestra (18:03:50)
+que ya no existe; ahora el nivel muestra 42,7K (bridge) / 36,0K (TakeProfit),
+menos que sus vecinos 0,2358 (74,7K / 65,1K) y 0,2356 (84,1K / 76,8K). Error mío:
+reporté como muro un nivel sin comprobar persistencia.
+3) Corrección de mapeo del ladder de las 18:04: el 84,81K estaba en 0,2375
+(correcto) pero el 63,08K estaba en 0,2373, no en 0,2374 (0,2374 = 20,86K); y el
+acumulado 416–534K correspondía a 0,2370–0,2367, no a 0,2371–0,2367 (0,2371 =
+383,64K).
+Donde SÍ hay soporte ahora (bridge y TakeProfit coinciden): 0,2356–0,2358
+(57–84K), 0,2352 (91,8K / 89,3K) y el bloque 0,2345–0,2346 del bridge
+(210,5K + 146,4K ≈ 357K, persistente en 4 muestras de 5 s) — este último queda
+FUERA de la ventana visible del ladder de TakeProfit, así que no está
+cross-confirmado.
+Contexto del mismo tramo: CVD 60m pasó de −105.615 a −131.056 (buy 45,4%), el
+libro sigue B 63% (1,12M) vs S 37% (673,59K) con imbalance +30%, y el tape
+5,5 prints/s con 10s Δ +8.247. LS 0,7161 (41,73% long).
+Lección de método: un muro exige persistencia en varias muestras y, si se cita
+como trigger, hay que re-verificarlo antes de usarlo.
