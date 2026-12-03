@@ -1,0 +1,17 @@
+[Unit]
+Description=trading-engines — Binance Futures market-data bridge (solo lectura, :8000)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/trading-engines/market-data-bridge
+Environment=HOST=127.0.0.1
+Environment=PORT=8000
+EnvironmentFile=-/opt/trading-engines/deploy/vps/engines.env
+ExecStart=/opt/trading-engines/.venv/bin/python server.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

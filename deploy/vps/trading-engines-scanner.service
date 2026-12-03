@@ -1,0 +1,15 @@
+[Unit]
+Description=trading-engines — scanner multi-venue read-only (:8090)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/trading-engines/scanner-engine
+EnvironmentFile=-/opt/trading-engines/deploy/vps/engines.env
+ExecStart=/opt/trading-engines/.venv/bin/python scanner.py --interval 15 --port 8090
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
