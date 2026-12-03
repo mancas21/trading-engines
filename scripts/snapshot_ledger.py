@@ -84,12 +84,16 @@ def collect() -> dict:
             "tape_buy_pct": (100.0 * c.get("buy_qty") / tot) if (tot and c.get("buy_qty") is not None) else None,
             "tape_trades": len(c.get("trades") or []),
             "dom_imbalance_pct": d.get("imbalance_pct"),
+            "dom_imbalance_ema_pct": d.get("imbalance_ema_pct"),
             "dom_spread_bps": (10000.0 * d.get("spread") / d.get("best_ask"))
                               if (d.get("spread") is not None and d.get("best_ask")) else None,
             "funding_8h": v.get("funding_rate"),
             "oi_usd": (v.get("open_interest") * v.get("mark_price"))
                       if (v.get("open_interest") is not None and v.get("mark_price") is not None) else None,
             "long_short_ratio": v.get("long_short_ratio"),
+            "tape_delta_usd_window": c.get("delta_usd_window"),
+            "tape_buy_pct_window": c.get("buy_pct_window"),
+            "trades_window": c.get("trades_window"),
             "flow_median": sc.get("flow_median"),
             "flow_divergence": sc.get("flow_divergence"),
             "basis_dispersion_bps": sc.get("basis_dispersion_bps"),
@@ -133,8 +137,9 @@ CREATE TABLE IF NOT EXISTS snapshots (
   symbol   TEXT NOT NULL,
   ts       REAL NOT NULL,
   price REAL, tape_delta_usd REAL, tape_buy_pct REAL, tape_trades INTEGER,
-  dom_imbalance_pct REAL, dom_spread_bps REAL,
+  dom_imbalance_pct REAL, dom_imbalance_ema_pct REAL, dom_spread_bps REAL,
   funding_8h REAL, oi_usd REAL, long_short_ratio REAL,
+  tape_delta_usd_window REAL, tape_buy_pct_window REAL, trades_window REAL,
   flow_median REAL, flow_divergence REAL, basis_dispersion_bps REAL,
   PRIMARY KEY (cycle_id, symbol)
 );
@@ -142,7 +147,8 @@ CREATE INDEX IF NOT EXISTS idx_snap_symbol_ts ON snapshots(symbol, ts);
 """
 
 _COLS = ("price", "tape_delta_usd", "tape_buy_pct", "tape_trades", "dom_imbalance_pct",
-         "dom_spread_bps", "funding_8h", "oi_usd", "long_short_ratio",
+         "dom_imbalance_ema_pct", "dom_spread_bps", "funding_8h", "oi_usd", "long_short_ratio",
+         "tape_delta_usd_window", "tape_buy_pct_window", "trades_window",
          "flow_median", "flow_divergence", "basis_dispersion_bps")
 
 
@@ -153,6 +159,11 @@ def record(db_path: Path = DEFAULT_DB) -> int:
     con = sqlite3.connect(db_path)
     try:
         con.executescript(_SCHEMA)
+        # additive migration: new columns on an existing ledger (NULL for old rows)
+        existing = {r[1] for r in con.execute("PRAGMA table_info(snapshots)")}
+        for col in _COLS:
+            if col not in existing:
+                con.execute(f"ALTER TABLE snapshots ADD COLUMN {col} REAL")
         cur = con.execute(
             "INSERT INTO cycles (ts, mcap_usd, mcap_chg_24h, btc_dom_pct, liq_events,"
             " liq_long_usd, liq_short_usd, sources_json) VALUES (?,?,?,?,?,?,?,?)",
