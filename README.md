@@ -10,7 +10,6 @@ Fuentes retenidas: `market-data-bridge/` para datos no-chart de Binance Futures 
 | `scanner-engine/` | Colector multi-venue read-only | `:8090` `/health`, `/features`, `/rank` |
 | `reader/` | Snapshot de feeds no-chart y brief horario 24h; no calcula estructura de velas | `live_reader.py`, `phase_brief.py` |
 | TakeProfit | Única fuente autorizada de charts/estructura visual; lectura independiente del snapshot CLI | Plataforma TakeProfit |
-| `backtest_prompts100/` | Análisis histórico | `run_all.py` |
 | `automation/` | Health checks y utilidades de lectura | `health_check.py` |
 | `deploy/vps/` | Kit de despliegue 24/7 en VPS Linux: units systemd, instalador y verificación | `install.sh`, `check.sh` |
 | `docs/` | Auditorías y referencias históricas | — |
@@ -25,6 +24,8 @@ Fuentes retenidas: `market-data-bridge/` para datos no-chart de Binance Futures 
 5. **Feed en vivo para Indie** (VPS): ver sección siguiente.
 
 El servicio Binance consulta feeds públicos y etiqueta cada respuesta como `binance_futures*`; no representa datos de ATAS. No reactives QAE ni dependencias retiradas. Los análisis históricos/backtests pueden leer velas, pero eso no las convierte en una fuente de chart del pipeline live.
+
+**Backtest fuera de este repo:** el laboratorio `backtest_prompts100/` y los estudios one-off (HMA IS/OOS, taker-flow edge) se movieron a `backtest-system/legacy/` el 2026-12-03, con historia. Aquí solo queda el puente de lectura (`scanner-engine/backtest_link.py` + `backtest_verify.py`) y la documentación del enlace.
 
 ## Feed en vivo para Indie
 
