@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Exporta veredictos del lector a CSV/JSON para análisis externo.
 
+ANÁLISIS HISTÓRICO: exporta del reader.db legado (veredictos ya retirados del
+pipeline). No corre en vivo y no emite señal; es una herramienta de lectura.
+
 Lee reader.db y escribe los veredictos de un día (o rango) a un archivo.
 
 Uso:

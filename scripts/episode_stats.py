@@ -165,20 +165,13 @@ def render(sym: str, width: float) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--symbol", default=None,
-                    help="símbolo fapi (default: atas_target.json del bridge)")
+    ap.add_argument("--symbol", required=True,
+                    help="símbolo fapi (p. ej. BTCUSDT); ya no hay objetivo automático")
     ap.add_argument("--width", type=float, default=7.5,
                     help="media-tolerancia de la cubeta de drawdown (pp)")
     a = ap.parse_args()
 
-    sym = a.symbol
-    if not sym:
-        tf = HERE.parent / "atas-bridge" / "atas_target.json"
-        try:
-            sym = json.loads(tf.read_text(encoding="utf-8"))["symbol"]
-        except Exception:  # noqa: BLE001
-            print("sin --symbol y no pude leer atas_target.json")
-            return 2
+    sym = a.symbol.upper()
     print(render(sym.upper(), a.width))
     return 0
 

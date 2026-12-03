@@ -46,11 +46,7 @@ $ErrorActionPreference = 'SilentlyContinue'
 # speaks when something breaks (qae_stdout) can afford a bigger cap than a
 # per-restart banner (supervisor_launch).
 $Logs = @(
-  @{ Name = 'atas-bridge\bridge_stdout.log';            CapMB = 5;  Keep = 3 },
-  @{ Name = 'atas-bridge\bridge_stderr.log';            CapMB = 5;  Keep = 3 },
-  @{ Name = 'atas-bridge\bridge_supervisor.log';        CapMB = 1;  Keep = 2 },
-  @{ Name = 'atas-bridge\bridge_watchdog.log';          CapMB = 1;  Keep = 2 },
-  @{ Name = 'atas-bridge\monitor_stdout.log';           CapMB = 1;  Keep = 2 },
+  @{ Name = 'market-data-bridge\logs\market_data_bridge.log'; CapMB = 5; Keep = 3 },
   @{ Name = 'reader\supervisor_stdout.log';             CapMB = 2;  Keep = 2 },
   @{ Name = 'reader\supervisor_stderr.log';             CapMB = 2;  Keep = 2 },
   @{ Name = 'reader\supervisor_launch.log';             CapMB = 1;  Keep = 2 },

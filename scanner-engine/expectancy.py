@@ -419,7 +419,7 @@ def render(a: dict) -> str:
     L.append("=" * 74)
     L.append("EXPECTANCY AUDIT — MEASURED  (NET of cost, overlap-corrected)")
     L.append("  reglas citadas aqui son las del scanner-engine/rules.json "
-             "(namespace: scanner) — NO confundir con atas-bridge/rules.json")
+             "(namespace: scanner) — medicion, no señal")
     L.append(f"  rows in math          {a['counts']['rows_auditable']}")
     L.append(f"  excluded direction=0  {a['counts']['rows_non_directional']}")
     L.append(f"  excluded bad basis    {a['counts'].get('rows_bad_price_basis', 0)}"

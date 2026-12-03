@@ -12,9 +12,8 @@
     survived -- a stop that reports success while a scanner keeps writing is
     worse than no stop at all.
 
-    Matches on the command line, not the image name, so it never touches the
-    OTHER python engines in this repo (quant-alert-engine, atas-bridge) or
-    unrelated python on the machine.
+    Matches on the command line, not the image name, so it never touches
+    unrelated python engines or unrelated python on the machine.
 #>
 param([switch]$Quiet)
 

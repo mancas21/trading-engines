@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Reporte diario de rendimiento del lector.
 
+ANÁLISIS HISTÓRICO: lee el reader.db legado (veredictos ya retirados del
+pipeline). No corre en vivo y no emite señal; es una herramienta de lectura.
+
 Lee reader.db y calcula:
 - Total de veredictos por sesgo
 - Win rate de forward_return resueltos
