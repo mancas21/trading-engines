@@ -152,7 +152,7 @@ _COLS = ("price", "tape_delta_usd", "tape_buy_pct", "tape_trades", "dom_imbalanc
          "flow_median", "flow_divergence", "basis_dispersion_bps")
 
 
-def record(db_path: Path = DEFAULT_DB) -> int:
+def record(db_path: Path = DEFAULT_DB, min_spacing_s: float = 3300.0, force: bool = False) -> int | None:
     data = collect()
     now = time.time()
     db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -164,6 +164,12 @@ def record(db_path: Path = DEFAULT_DB) -> int:
         for col in _COLS:
             if col not in existing:
                 con.execute(f"ALTER TABLE snapshots ADD COLUMN {col} REAL")
+        if not force:
+            last_ts = con.execute("SELECT MAX(ts) FROM cycles").fetchone()[0]
+            if last_ts is not None and now - last_ts < min_spacing_s:
+                print(f"ciclo OMITIDO: el último es de hace {now - last_ts:,.0f}s "
+                      "(< espaciado mínimo); --force para grabar igual")
+                return None
         cur = con.execute(
             "INSERT INTO cycles (ts, mcap_usd, mcap_chg_24h, btc_dom_pct, liq_events,"
             " liq_long_usd, liq_short_usd, sources_json) VALUES (?,?,?,?,?,?,?,?)",
@@ -230,7 +236,7 @@ def report(db_path: Path = DEFAULT_DB, last: int = 2) -> str:
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if args and args[0] == "record":
-        record()
+        record(force="--force" in sys.argv)
         raise SystemExit(0)
     n = 2
     if "--last" in sys.argv:
