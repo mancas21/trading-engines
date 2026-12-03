@@ -49,9 +49,6 @@ def _pair_to_symbol(pair: str) -> str:
 
 def collect() -> dict:
     """Pull every retained source. Absent source -> None (declared, not imputed)."""
-    import time as _time
-    global now_time
-    now_time = _time.time()
     dom = _get(f"{BRIDGE}/dom") or {}
     cvd = _get(f"{BRIDGE}/cvd") or {}
     der = _get(f"{BRIDGE}/derivatives") or {}
@@ -90,11 +87,6 @@ def collect() -> dict:
         d = (dom_map or {}).get(sym) or {}
         v = (der_map or {}).get(sym) or {}
         sc = scanner_by_symbol.get(sym) or {}
-        # staleness guard: fapi REST can die (p.ej. HTTP 451) mientras el bridge
-        # sigue sirviendo el último valor; si el timestamp es viejo se DECLARA
-        # ausente en vez de grabar datos rancios como actuales.
-        deriv_stale = (v.get("timestamp") is not None
-                       and now_time - float(v["timestamp"]) > 600.0)
         tot = (c.get("buy_qty") or 0.0) + (c.get("sell_qty") or 0.0)
         rows.append({
             "symbol": sym,
@@ -106,11 +98,10 @@ def collect() -> dict:
             "dom_imbalance_ema_pct": d.get("imbalance_ema_pct"),
             "dom_spread_bps": (10000.0 * d.get("spread") / d.get("best_ask"))
                               if (d.get("spread") is not None and d.get("best_ask")) else None,
-            "funding_8h": None if deriv_stale else v.get("funding_rate"),
-            "oi_usd": None if (deriv_stale or v.get("open_interest") is None
-                               or v.get("mark_price") is None)
-                      else (v.get("open_interest") * v.get("mark_price")),
-            "long_short_ratio": None if deriv_stale else v.get("long_short_ratio"),
+            "funding_8h": v.get("funding_rate"),
+            "oi_usd": (v.get("open_interest") * v.get("mark_price"))
+                      if (v.get("open_interest") is not None and v.get("mark_price") is not None) else None,
+            "long_short_ratio": v.get("long_short_ratio"),
             "tape_delta_usd_window": c.get("delta_usd_window"),
             "tape_buy_pct_window": c.get("buy_pct_window"),
             "trades_window": c.get("trades_window"),
