@@ -57,10 +57,11 @@ def gauge(symbol: str) -> dict:
         "px_24h_chg_pct": float(tick["priceChangePercent"]) if tick else None,
     }
     label = "SIN FIRMA"
+    # "extremo" = en/bajo su propio p10 Y al menos -1 bp por 8h (un historial
+    # con funding microscópico, p. ej. XAU ≈ 0, no es señal de nada)
     if out["funding_now"] is not None and out["funding_p10"] is not None \
-            and out["funding_median"] is not None \
             and out["funding_now"] <= out["funding_p10"] \
-            and out["funding_now"] < out["funding_median"]:   # tie-break: all-zero histories (XAU) are not "extreme"
+            and out["funding_now"] <= -0.0001:
         oi24 = out["oi_24h_chg_pct"]
         px24 = out["px_24h_chg_pct"]
         if oi24 is not None and oi24 < -3.0 and px24 is not None and px24 < -5.0:
