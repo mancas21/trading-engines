@@ -1,3 +1,4 @@
+import time
 import unittest
 
 from core import MarketState
@@ -31,6 +32,38 @@ class MarketStateTests(unittest.TestCase):
     def test_unknown_symbol_is_rejected(self):
         with self.assertRaises(ValueError):
             self.state.dom("NOTREAL")
+
+    def test_imbalance_ema_is_seeded_then_smoothed(self):
+        s = MarketState(["BTCUSDT"], imbalance_tau_s=10.0)
+        s.set_depth("BTCUSDT", [[99, 3], [98, 1]], [[101, 1], [102, 1]], 1_000)    # +33.33%
+        s.set_depth("BTCUSDT", [[99, 1], [98, 1]], [[101, 3], [102, 1]], 11_000)   # -33.33%, dt = tau
+        snap = s.dom("BTCUSDT")
+        self.assertAlmostEqual(snap["imbalance_pct"], -33.3333333333)
+        # dt = tau -> alpha = 1-e^-1 ≈ 0.632: ema = 0.632*(-33.33) + 0.368*(+33.33) = -8.808
+        self.assertAlmostEqual(snap["imbalance_ema_pct"], -8.808, places=2)
+
+    def test_imbalance_ema_first_update_equals_instant(self):
+        self.state.set_depth("BTCUSDT", [[99, 3], [98, 1]], [[101, 1], [102, 1]], 90_000)
+        snap = self.state.dom("BTCUSDT")
+        self.assertAlmostEqual(snap["imbalance_ema_pct"], snap["imbalance_pct"])
+
+    def test_tape_window_aggregates_only_recent_trades(self):
+        s = MarketState(["BTCUSDT"], tape_window_s=60.0)
+        now = time.time()
+        s.on_trade("BTCUSDT", 100.0, 2.0, False, int((now - 30) * 1000))   # buy, in window
+        s.on_trade("BTCUSDT", 100.0, 1.0, True, int((now - 120) * 1000))   # sell, outside
+        snap = s.cvd("BTCUSDT")
+        self.assertEqual(snap["trades_window"], 1)
+        self.assertAlmostEqual(snap["delta_usd_window"], 200.0)
+        self.assertAlmostEqual(snap["buy_pct_window"], 100.0)
+        # lifetime aggregates still include everything
+        self.assertAlmostEqual(snap["delta_qty"], 1.0)
+
+    def test_tape_window_empty_reports_none_not_zero(self):
+        s = MarketState(["BTCUSDT"], tape_window_s=1.0)
+        snap = s.cvd("BTCUSDT")
+        self.assertIsNone(snap["delta_usd_window"])
+        self.assertIsNone(snap["buy_pct_window"])
 
 
 if __name__ == "__main__":

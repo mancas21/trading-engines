@@ -1,21 +1,27 @@
 """In-memory Binance Futures market state with explicit provenance."""
 from __future__ import annotations
 
+import math
 import time
 from collections import deque
 from typing import Iterable
 
 
 class MarketState:
-    def __init__(self, symbols: Iterable[str], tape_size: int = 300):
+    def __init__(self, symbols: Iterable[str], tape_size: int = 20000,
+                 tape_window_s: float = 3600.0, imbalance_tau_s: float = 10.0):
         normalized = {str(s).upper() for s in symbols}
         if not normalized:
             raise ValueError("at least one symbol is required")
         self.symbols = normalized
+        self._tape_window_s = float(tape_window_s)
+        self._imbalance_tau_s = float(imbalance_tau_s)
         self._state = {
             symbol: {
                 "depth": None,
                 "depth_ts": None,
+                "imbalance_ema_pct": None,
+                "imbalance_ema_ts": None,
                 "trades": deque(maxlen=tape_size),
                 "delta_qty": 0.0,
                 "delta_usd": 0.0,
@@ -44,8 +50,25 @@ class MarketState:
         ask_rows = [[float(p), float(q)] for p, q in asks]
         if not bid_rows or not ask_rows:
             return
+        ts = float(ts_ms or time.time() * 1000) / 1000.0
         state["depth"] = {"bids": bid_rows, "asks": ask_rows}
-        state["depth_ts"] = float(ts_ms or time.time() * 1000) / 1000.0
+        state["depth_ts"] = ts
+        # EMA of the top-20 imbalance, updated on every depth event (~100 ms).
+        # Time-constant tau smooths the single-snapshot noise the audit flagged.
+        bid_qty = sum(q for _, q in bid_rows)
+        ask_qty = sum(q for _, q in ask_rows)
+        total = bid_qty + ask_qty
+        if total:
+            instant = (bid_qty - ask_qty) / total * 100.0
+            prev_ts = state["imbalance_ema_ts"]
+            if state["imbalance_ema_pct"] is None or prev_ts is None:
+                state["imbalance_ema_pct"] = instant
+            else:
+                dt = max(0.0, ts - prev_ts)
+                alpha = 1.0 - math.exp(-dt / self._imbalance_tau_s) if dt else 0.0
+                state["imbalance_ema_pct"] = (
+                    instant * alpha + state["imbalance_ema_pct"] * (1.0 - alpha))
+            state["imbalance_ema_ts"] = ts
 
     def on_trade(
         self,
@@ -104,8 +127,35 @@ class MarketState:
             "bid_qty": bid_qty,
             "ask_qty": ask_qty,
             "imbalance_pct": imbalance,
+            "imbalance_ema_pct": state["imbalance_ema_pct"],
+            "imbalance_ema_tau_s": self._imbalance_tau_s,
             "bids": bids,
             "asks": asks,
+        }
+
+    def _window_stats(self, state: dict) -> dict:
+        """Aggregates over the last tape_window_s of tape (wall-clock), or None if empty.
+
+        Full scan (no early break): the WS tape is chronological, but a late
+        redelivery must not silently truncate the window."""
+        cutoff = time.time() - self._tape_window_s
+        buy_qty = sell_qty = delta_usd = 0.0
+        n = 0
+        for t in state["trades"]:
+            if t["ts"] < cutoff:
+                continue
+            if t["side"] == "buy":
+                buy_qty += t["qty"]
+            else:
+                sell_qty += t["qty"]
+            delta_usd += t["qty"] * t["price"] * (1.0 if t["side"] == "buy" else -1.0)
+            n += 1
+        total = buy_qty + sell_qty
+        return {
+            "window_s": self._tape_window_s,
+            "trades_window": n,
+            "delta_usd_window": delta_usd if n else None,
+            "buy_pct_window": (100.0 * buy_qty / total) if total else None,
         }
 
     def cvd(self, symbol: str) -> dict:
@@ -122,6 +172,7 @@ class MarketState:
             "delta_qty": state["delta_qty"],
             "delta_usd": state["delta_usd"],
             "bar_delta_qty": state["bar_buy"] - state["bar_sell"],
+            **self._window_stats(state),
             "trades": list(state["trades"]),
         }
 
