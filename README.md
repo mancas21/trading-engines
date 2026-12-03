@@ -12,6 +12,7 @@ Fuentes retenidas: `market-data-bridge/` para datos no-chart de Binance Futures 
 | TakeProfit | Única fuente autorizada de charts/estructura visual; lectura independiente del snapshot CLI | Plataforma TakeProfit |
 | `backtest_prompts100/` | Análisis histórico | `run_all.py` |
 | `automation/` | Health checks y utilidades de lectura | `health_check.py` |
+| `deploy/vps/` | Kit de despliegue 24/7 en VPS Linux: units systemd, instalador y verificación | `install.sh`, `check.sh` |
 | `docs/` | Auditorías y referencias históricas | — |
 | `scripts/` | Watchdogs de los servicios retenidos | `engines_watchdog.ps1` |
 

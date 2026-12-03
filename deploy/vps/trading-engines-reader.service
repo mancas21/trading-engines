@@ -1,0 +1,15 @@
+[Unit]
+Description=trading-engines — supervisor del reader (hijo: phase_brief)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/trading-engines/reader
+EnvironmentFile=-/opt/trading-engines/deploy/vps/engines.env
+ExecStart=/opt/trading-engines/.venv/bin/python reader_supervisor.py --loop --dry-run
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
