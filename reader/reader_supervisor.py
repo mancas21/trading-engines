@@ -43,8 +43,10 @@ ROOT = HERE.parent
 LOG = HERE / "supervisor.log"
 STATUS = HERE / "supervisor_status.json"
 
-# Python 3.12: el mismo intérprete que el motor, con aiohttp/pandas.
-PYTHON = r"C:\Users\Lenovo\AppData\Local\Programs\Python\Python312\python.exe"
+# Intérprete que ejecuta el hijo. Override opcional por .env/entorno; por
+# defecto el mismo intérprete que corre el supervisor, portable entre
+# Windows (Python 3.12) y Linux.
+PYTHON = os.getenv("READER_PYTHON") or sys.executable
 
 # 2026-10-24 — brief de FASES multi-par. Sustituye al digest de 15 min (el
 # usuario pidio analisis de fase estilo trader, no plantilla de un simbolo).
