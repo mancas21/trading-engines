@@ -44,7 +44,9 @@ def _get(url: str, timeout: float = 15.0):
 
 
 def _pair_to_symbol(pair: str) -> str:
-    return pair.replace("/", "").upper() + "USDT" if not pair.upper().endswith("USDT") else pair.upper()
+    # "BTC/USD" -> "BTCUSDT"; "1000PEPE/USD" -> "1000PEPEUSDT"
+    p = pair.upper()
+    return (p[:-4] + "USDT") if p.endswith("/USD") else p.replace("/", "")
 
 
 def collect() -> dict:
