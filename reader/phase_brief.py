@@ -1,12 +1,10 @@
-"""Brief de FASE multi-par a Telegram — sustituye al digest de 15 min.
+"""Snapshot horario multi-par de cotizaciones 24h y cobertura del scanner.
 
 POR QUÉ EXISTE
 ==============
-Sustituye el digest ejecutivo de `verdict_notify.py --digest` (2026-10-24,
-peticion del usuario): el digest era una plantilla de un solo simbolo que se
-enviaba cada 15 min y el usuario dejo de quererlo. Lo que pide es el analisis
-de FASE de todos los pares activos del scanner ("en que momento estamos:
-rango, pullback, bounce, trend, reversal") en lenguaje de trader.
+Este brief compacto usa el ticker 24h de Binance Futures y cobertura del
+scanner. No consulta velas ni reconstruye estructura de chart; TakeProfit es
+la única fuente de chart en el flujo de análisis.
 
 DOS PRODUCTORES, UN ESTADO
 ==========================
@@ -18,11 +16,9 @@ deja al otro en silencio (stale > PHASE_EVERY_S). Asi no hay duplicados.
 
 QUE ES Y QUE NO ES
 ==================
-Clasificacion mecanica: posicion en el rango 24h, minimos/mx crecientes
-(1h, 12v vs 12v previas), profundidad de corrida. Es estructura, no senal:
-ninguna linea de aqui decide un sesgo ni sugiere una entrada (el repo es de
-solo lectura y analisis; el motor de reglas fue retirado 2026-11-28). El
-scanner (:8090) aporta el registro de pares y su cobertura multi-venue.
+Snapshot mecánico: último precio, cambio y posición en el rango 24h del
+ticker; el scanner (:8090) aporta el registro de pares y cobertura multi-venue.
+No es una lectura de chart ni una señal; el repo es de solo lectura y análisis.
 
 Uso:
   python phase_brief.py --once --dry-run   # ver el brief sin enviar
@@ -49,9 +45,8 @@ STALE_GRACE_S = 1800.0        # el cron del agente refresca el marcador; si
 SCANNER = "http://127.0.0.1:8090"
 FAPI = "https://fapi.binance.com"
 
-# Pares del scanner (los mismos que /rank). Si el scanner responde, el score
-# y la direccion se leen de ahi; esta lista es el fallback y el orden del
-# sweep de Binance.
+# Pares del scanner (los mismos que /rank). La lista queda como fallback si
+# el endpoint de rank no está disponible.
 PAIRS = {
     "BTC": "BTCUSDT", "ETH": "ETHUSDT", "HYPE": "HYPEUSDT", "SOL": "SOLUSDT",
     "XAU": "XAUUSDT", "XRP": "XRPUSDT", "JUP": "JUPUSDT", "NVDA": "NVDAUSDT",
@@ -90,11 +85,7 @@ def save_state(st: dict) -> None:
 
 
 def sweep() -> list[dict]:
-    """Una fila por par: metricas de estructura 24h + cobertura scanner.
-
-    Los pares salen del PROPIO /rank del scanner (fuente de verdad del
-    registro) — añadir un par al scanner basta para que aparezca aqui.
-    PAIRS (hardcoded) es solo el fallback si el rank no responde."""
+    """Una fila por par: ticker 24h en vivo + cobertura actual del scanner."""
     rank = {}
     r = _get(f"{SCANNER}/rank")
     for row in (r or {}).get("rank", []):
@@ -104,20 +95,13 @@ def sweep() -> list[dict]:
     for name, sym in pairs.items():
         t = _get(f"{FAPI}/fapi/v1/ticker/24hr?symbol={sym}", retries=2)
         time.sleep(0.4)
-        k = _get(f"{FAPI}/fapi/v1/klines?symbol={sym}&interval=1h&limit=24", retries=2)
-        time.sleep(0.4)
-        if not t or not k or len(k) < 24:
+        if not t:
             continue
         last = float(t["lastPrice"]); hi = float(t["highPrice"]); lo = float(t["lowPrice"])
-        closes = [float(b[4]) for b in k]
         pos = (last - lo) / (hi - lo) if hi > lo else 0.5
-        c12, cprev = closes[-12:], closes[-24:-12]
-        hl = min(c12) > min(cprev)      # minimos crecientes
-        lh = max(c12) < max(cprev)      # maximos decrecientes
         sc = rank.get(name) or {}
         rows.append({
-            "name": name, "last": last, "pos": pos, "hl": hl, "lh": lh,
-            "from_lo": (last / lo - 1) * 100 if lo else 0.0,
+            "name": name, "last": last, "pos": pos,
             "chg": float(t["priceChangePercent"]),
             "n_venues": sc.get("n_venues"),
         })
@@ -125,29 +109,18 @@ def sweep() -> list[dict]:
 
 
 def classify(r: dict) -> tuple[str, str]:
-    """(grupo, etiqueta) mecanicos. Estructura, no senal."""
-    p, hl, lh = r["pos"], r["hl"], r["lh"]
-    if hl and lh:
-        return "compresion", "rango comprimido (decision pendiente)"
-    if p >= 0.75 and hl:
-        return "alza", "tendencia alcista en extension (pegado al maximo)"
-    if p >= 0.60 and hl:
-        return "alza", "tendencia alcista"
-    if p <= 0.25 and lh:
-        return "debiles", "tendencia bajista (pegado al minimo)"
-    if p <= 0.40 and lh:
-        return "debiles", "rango con sesgo bajista"
-    if hl:
-        return "recuperacion", "recuperacion / sesgo alcista suave"
-    return "rango", "rango sin direccion"
+    """Bucket descriptivo del cambio 24h; no infiere tendencia de velas."""
+    if r["chg"] >= 1.0:
+        return "up", "cambio positivo 24h"
+    if r["chg"] <= -1.0:
+        return "down", "cambio negativo 24h"
+    return "mixed", "variación moderada 24h"
 
 
 GROUP_ORDER = [
-    ("alza", "EN TENDENCIA AL ALZA"),
-    ("recuperacion", "EN RECUPERACION"),
-    ("compresion", "EN RANGO COMPRIMIDO"),
-    ("rango", "EN RANGO SIN DIRECCION"),
-    ("debiles", "LOS DEBILES"),
+    ("up", "CAMBIO POSITIVO 24H"),
+    ("mixed", "CAMBIO MODERADO 24H"),
+    ("down", "CAMBIO NEGATIVO 24H"),
 ]
 
 
@@ -158,8 +131,8 @@ def compose(rows: list[dict]) -> str:
         signo = "+" if r["chg"] >= 0 else ""
         groups[g].append(
             f"{r['name']} {r['last']:g} — {label} "
-            f"({signo}{r['chg']:.1f}% 24h, a {r['from_lo']:.1f}% del minimo)")
-    L = [f"FASES — {datetime.now():%H:%M}", ""]
+            f"({signo}{r['chg']:.1f}% 24h, posición {r['pos']:.0%} del rango 24h)")
+    L = [f"SNAPSHOT 24H — {datetime.now():%H:%M}", ""]
     for key, title in GROUP_ORDER:
         if groups[key]:
             L.append(title)
@@ -171,31 +144,8 @@ def compose(rows: list[dict]) -> str:
                         if (r["n_venues"] or 0) >= 1)
         L.append(f"Scanner multi-venue midiendo {len(live)} pares" +
                  (f" ({det})" if det else ""))
-    # Estadística de episodio (2026-11-14): los pares débiles con caída fuerte
-    # llevan una línea de piso estadístico — distribución condicional de su
-    # propio histórico (scripts/episode_stats.py), NO predicción.
-    try:
-        if str(HERE.parent / "scripts") not in __import__("sys").path:
-            __import__("sys").path.insert(0, str(HERE.parent / "scripts"))
-        import episode_stats as _es
-        debiles = sorted([r for r in rows if r["chg"] <= -6.0],
-                         key=lambda r: r["chg"])[:2]
-        for r in debiles:
-            sym = r.get("sym")
-            if not sym:
-                continue
-            fx = _es.episode_floor_stats(sym)
-            if fx and fx.get("n"):
-                L.append(f"EPISODIO {r['name']}: dd-7d {fx['dd_now']:.0f}% "
-                         f"(n={fx['n']}) → piso 10d mediano {fx['extra_med']:+.0f}% "
-                         f"→ {fx['lvl_med']:g} | p25 {fx['lvl_p25']:g} | "
-                         f"recup. 30d {fx['recov_pct']:.0%}")
-    except Exception:
-        pass
-    # (2026-11-15) La "vigilancia temprana" se RETIRO (9670195): su bloque y
-    # sus banderas viejas no deben aparecer en el brief.
-    L.append("(estructura 24h en barras 1h; clasificacion mecanica — "
-             "lectura, no senal)")
+    L.append("Fuentes: ticker Binance Futures 24h + scanner. Sin velas ni estructura; "
+             "TakeProfit es la única fuente de chart. Lectura descriptiva, no señal.")
     return "\n".join(L)
 
 
@@ -226,7 +176,7 @@ def do_once(dry: bool = False, force: bool = False) -> int:
         print("  phase: sin datos (ni Binance ni scanner respondieron)")
         return 1
     text = compose(rows)
-    print("  PHASE BRIEF — " + "-" * 46)
+    print("  SNAPSHOT 24H — " + "-" * 46)
     print("  " + text.replace("\n", "\n  "))
     print("  " + "-" * 46)
     if dry:

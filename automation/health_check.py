@@ -3,9 +3,9 @@
 """Health check del stack trading-engines.
 
 Verifica:
-- ATAS bridge :8000 (/health)
+- Binance market-data bridge :8000 (/health)
 - Scanner VPS :8090 (/health)
-- Procesos clave (ATAS bridge, reader supervisor)
+- Procesos clave (market-data bridge, reader supervisor)
 
 Uso:
     python health_check.py
@@ -54,13 +54,13 @@ def main():
 
     results = {}
 
-    # ATAS bridge
-    atas_health = check_http("http://127.0.0.1:8000/health")
-    atas_proc = check_process("bridge_server.py")
-    results["atas_bridge"] = {
-        "http": atas_health,
-        "process": atas_proc,
-        "ok": atas_health["ok"] and atas_proc,
+    # Binance market-data service
+    market_health = check_http("http://127.0.0.1:8000/health")
+    market_proc = check_process("market-data-bridge\\server.py")
+    results["market_data_bridge"] = {
+        "http": market_health,
+        "process": market_proc,
+        "ok": market_health["ok"] and market_proc,
     }
 
     # Scanner VPS

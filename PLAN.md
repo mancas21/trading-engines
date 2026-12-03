@@ -1,24 +1,23 @@
 # PLAN — carta del repo (solo lectura y análisis)
 
-**Vigente desde 2026-11-28.** Este fichero ya no es una lista de trabajo de
-motores: es la carta constitucional del repo. Lo que contradiga esta carta se
-retira, no se arregla.
+**Vigente:** este fichero es la carta del repo. Lo que contradiga esta carta se retira, no se reactiva.
 
 ## 1. Doctrina
 
 1. **Este repo es de SOLO LECTURA y ANÁLISIS.** Ningún bot, ninguna
    estrategia, ningún gate y ninguna regla vive aquí. No hay ejecución de
    órdenes, ni señales, ni puntuaciones, ni capas que decidan sesgo.
-2. **Solo fuentes de información**: colector multi-venue, puente de datos
-   ATAS (cerrado), lectores multi-fuente, briefs a Telegram (lectura,
-   nunca señal), baterías de backtest como análisis histórico.
-3. **TradingView se fue para siempre** (commit `8dc2391`).
-4. **ATAS queda pero permanece cerrado.** El puente y su exportador C# se
-   conservan para poder abrirlo a propósito y que emita data; nada lo
-   arranca solo ni consume sus señales (ya no hay reglas que consumir).
-5. Lo retirado vive SOLO en el historial de git. Reintroducirlo exige
-   rehacer la doctrina con el usuario, nunca "reactivar" código viejo.
-
+2. **Única fuente de charts: TakeProfit.** No sustituirla por OpenMarket,
+   velas de Binance ni otra plataforma. Si el chart de TakeProfit no está
+   accesible en una lectura, declararlo no disponible.
+3. **Fuentes live no-chart:** `market-data-bridge` para Binance Futures
+   (DOM, trades/CVD, liquidaciones, funding/OI); scanner para datos multi-venue;
+   CoinGecko y Yahoo solo como referencias de precio cuando correspondan.
+4. El snapshot CLI no lee OHLCV ni calcula estructura de chart. Los briefs
+   horarios usan ticker 24h de Binance + cobertura del scanner, no velas.
+5. **ATAS, LiveExporter, TradingView, QAE y OpenMarket no forman parte del
+   pipeline operativo.** No reactivarlos ni conservarlos como fallback.
+6. El repo es de solo lectura y análisis: sin órdenes, señales, gates ni scores.
 ## 2. Disposición ejecutada el 2026-11-28
 
 | Componente | Destino |
@@ -30,26 +29,28 @@ retira, no se arregla.
 | `vps-reader/` | BORRADO del repo; **servicio systemd en vps-japan PENDIENTE de apagar por el usuario** |
 | Scanner: `rules.json`, `rules_eval.py`, `promotion.py`, `audit_tick.py`, `rule5_candidate_test.py`, `watch_outcomes.py`, `/verdict` | BORRADO; scanner re-baseado a **colector puro** (`poll → features → record`), `/rank` crudo |
 | Reader: `verdict.py` (el gate), `audit_atas.py`, `verdict_recorder.py`, `watch_early.py`, calibraciones | BORRADO; `verdict_notify.py` reducido a utilidad de envío; supervisor con hijo único `phase_brief.py` |
-| Bridge: `signal_engine.py`, `rules.json`, `event_blackout.py`, `/quant-alert` + buffer QAE, REGLAS en tarjeta | BORRADO; la tarjeta conserva solo secciones de datos (tape/DOM/CVD) |
+| Bridge: integración ATAS/exportador y utilidades asociadas | ELIMINADOS; los feeds Binance se migraron a `market-data-bridge` con procedencia explícita y watchdog propio |
 | `automation/bias_alert.py` | BORRADO (alerta direccional, descendiente del gate) |
 | `PLAN_REDESIGN.md`, `STATUS.md` | BORRADOS; esta carta los sustituye |
 
 ## 3. Lo que SÍ corre (y qué NO)
 
-Corre: scanner colector (`:8090`), bridge de datos (`:8000`), supervisor del
-reader (hijo único: brief de fases), openmarket-brief (por cron/demanda),
-watchdogs de esas piezas + git sync.
+Componentes retenidos: `market-data-bridge` (`:8000`), scanner collector
+(`:8090`), reader/briefs read-only y charting de TakeProfit. Verificar health
+antes de cualquier lectura; la presencia en el repo no prueba que un proceso
+esté vivo.
 
-NO corre ni volverá a correr: bots de ejecución, motores de señales,
-notificadores de sesgo, vigilancias tempranas, grabadores de veredictos.
-
+Fuera del pipeline: OpenMarket, ATAS/LiveExporter, TradingView, QAE, bots de
+ejecución, gates, motores de alertas direccionales y ejecución de órdenes.
 ## 4. Reglas de vida del repo
 
 - Las fuentes nuevas se agregan como **módulos de lectura** (patrón
   `reader/polymarket_direct.py`): host fijo, params
   validados, key por .env, sin lógica de señal.
-- Los briefs (phase_brief, openmarket-brief) son **lectura mecánica o
-  sintetizada**; ninguna línea sugiere entrada ni sesgo.
+- El brief horario `reader/phase_brief.py` resume cotización 24h y cobertura
+  del scanner; no consume velas ni emite lectura de chart.
+- TakeProfit es la única fuente admitida para estructura de chart. Si el acceso
+  no permite leerlo, declarar el dato ausente; no usar fuentes alternativas.
 - El ledger del scanner es una **medición** (direction=0, candidate=0 para
   siempre); su `/rank` es evidencia cruda, no convicción.
 - Si se mide algo nuevo (episodios, correlaciones, estadísticas de piso), se

@@ -1,46 +1,29 @@
-# trading-engines — repo de SOLO LECTURA y ANÁLISIS
+# trading-engines — datos y análisis de solo lectura
 
-**Doctrina (2026-11-28):** este repo ya no alberga bots, estrategias, gates ni
-reglas. Es una estación de lectura y análisis del mercado: solo viven aquí las
-**fuentes de información** y las herramientas de análisis. TradingView se fue
-para siempre. ATAS **queda pero permanece cerrado** — solo emite data cuando se
-abre a propósito.
+**Doctrina vigente:** este repo recopila fuentes de mercado y ofrece herramientas de lectura/análisis. No ejecuta órdenes ni contiene un bot de trading.
 
-Toda la maquinaria retirada (execution/, quant-alert-engine/, strategies/,
-early-engine/, vps-reader/, el motor de reglas del scanner, el gate del
-reader, signal_engine/event_blackout del bridge) está en el historial de git
-— último commit con ella: la conversión de 2026-11-28.
+Fuentes retenidas: `market-data-bridge/` para datos no-chart de Binance Futures (DOM, trades/CVD, liquidaciones, funding/OI), `scanner-engine/` para cobertura multi-venue, CoinGecko/Yahoo como referencias de precio cuando correspondan, y **TakeProfit como única fuente de charts**. El reader y el brief horario no consumen velas ni reconstruyen estructura de chart.
 
-| Carpeta | Qué es | Entrada |
+| Carpeta | Función | Entrada |
 |---|---|---|
-| `scanner-engine/` | **Colector de datos multi-venue** (Binance/OKX/Kraken/Bybit): libros + cintas → features cross-venue → ledger crudo de decision-points con retorno hacia adelante. Sin reglas, sin score, sin dirección | `:8090` `/health /rank /features /backtest` |
-| `atas-bridge/` | **Puente de datos ATAS (cerrado)** + feeds Binance DOM/CVD. Recibe del exportador C# cuando ATAS se abre a propósito y sirve `/dom /cvd /indicators /state`. Sin señales ni reglas | `:8000` · `bridge_server.py` |
-| `reader/` | **Lector multi-fuente + brief de fases**: live_reader (estructura de klines + macro) y phase_brief (clasificación mecánica 24h a Telegram, sin sesgo) | `phase_brief.py`, `live_reader.py` |
-| `openmarket-brief/` | **Brief OpenMarket**: screen diario + tarjeta live a Telegram desde el MCP de OpenMarket (read-only, sin claves de exchange) | `om_brief.py` |
-| `backtest_prompts100/` | **Análisis de backtest** (histórico): batería de 100 prompts, resultados y docs. Nada corre en vivo | `run_all.py` |
-| `automation/` | Ops de lectura: export CSV de reader.db, reportes, backups de DBs, health-check | `health_check.py` |
-| `docs/` | Auditorías y triajes históricos (la justificación de por qué todo esto se retiró) | — |
-| `scripts/` | Watchdogs y launchers de lo que SÍ corre | `engines_watchdog.ps1` |
+| `market-data-bridge/` | Servicio neutral Binance Futures: DOM, trades/CVD, liquidaciones, funding/OI | `:8000`; `server.py`, watchdog |
+| `scanner-engine/` | Colector multi-venue read-only | `:8090` `/health`, `/features`, `/rank` |
+| `reader/` | Snapshot de feeds no-chart y brief horario 24h; no calcula estructura de velas | `live_reader.py`, `phase_brief.py` |
+| TakeProfit | Única fuente autorizada de charts/estructura visual; lectura independiente del snapshot CLI | Plataforma TakeProfit |
+| `backtest_prompts100/` | Análisis histórico | `run_all.py` |
+| `automation/` | Health checks y utilidades de lectura | `health_check.py` |
+| `docs/` | Auditorías y referencias históricas | — |
+| `scripts/` | Watchdogs de los servicios retenidos | `engines_watchdog.ps1` |
 
-## Lo que corre (servicios)
+## Servicios
 
-1. **Scanner** (`:8090`): `scanner-engine/launch_scanner.vbs` — colector puro.
-2. **Bridge** (`:8000`): `atas-bridge/launch_bridge.vbs` — sirve datos; ATAS cerrado.
-3. **Reader** (brief de fases): `reader/start-reader.ps1` — hijo único `phase_brief.py`.
-4. **Watchdogs**: tarea "Scanner+Reader Watchdog" (relanza 1-3), "ATAS Bridge Watchdog"
-   (relanza 2), "Git Sync Watchdog" (push). La tarea "Execution Watchdog" fue
-   BORRADA con execution/.
+1. **Binance market data** (`:8000`): `market-data-bridge/server.py`; solo datos no-chart.
+2. **Scanner** (`:8090`): `scanner-engine/launch_scanner.vbs`; cobertura y features multi-venue.
+3. **Reader**: `live_reader.py` reúne Binance, scanner y CoinGecko sin OHLCV; `phase_brief.py` resume ticker 24h + scanner.
+4. **Charts**: solo TakeProfit. Si no se puede leer el chart actual de TakeProfit, declararlo no disponible; no sustituirlo por velas de Binance ni otra plataforma.
 
-## Pendiente externo
+El servicio Binance consulta feeds públicos y etiqueta cada respuesta como `binance_futures*`; no representa datos de ATAS. No reactives QAE ni dependencias retiradas. Los análisis históricos/backtests pueden leer velas, pero eso no las convierte en una fuente de chart del pipeline live.
 
-- **VPS (vps-japan)**: el servicio systemd de vps-reader sigue desplegado ahí
-  evaluando reglas que ya no existen — apagarlo (`systemctl stop/disable`) es
-  acción pendiente del usuario fuera de este repo.
+## Credenciales
 
-## Secret hygiene
-
-Los `.env` reales están git-ignored; solo `.env.example` se versionan. El
-canónico es `atas-bridge/.env` (creds de Telegram que reusan reader/briefs).
-`execution/.env` se conservó SOLO porque el servidor MCP de Alpaca de la
-sesión lo lee — reconfigurar el MCP y borrarlo es acción pendiente del usuario.
-Nunca `git add -f` un `.env`.
+Los `.env` reales están ignorados por git. La configuración compartida de notificaciones vive en `market-data-bridge/.env`; nunca versionar ni revelar su contenido.

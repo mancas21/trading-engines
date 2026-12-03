@@ -8,8 +8,7 @@ señales ni sesgos. Lo que queda aqui es el CAMINO de envío (creds + POST a
 la Bot API) que reusan `phase_brief.py`, `automation/` y las pruebas — una
 sola implementación, sin copiar el token a otro sitio.
 
-Las credenciales se leen del .env del puente (el mismo que usa ATAS al
-abrirse a propósito). NUNCA se escriben ni se imprimen.
+Las credenciales se leen del archivo .env compartido del servicio de datos. NUNCA se escriben ni se imprimen.
 
 Uso:
   python verdict_notify.py --test     # enviar un mensaje de prueba
@@ -33,11 +32,9 @@ _TG_HOST = "api.telegram.org"
 _TG_TOKEN_RE = re.compile(r"^\d{6,}:[A-Za-z0-9_-]{20,}$")
 _TG_CHAT_RE = re.compile(r"^-?\d{1,16}$")
 
-# 2026-10-11 — DESACOPLADO de quant-alert-engine (retirado del repo entero).
-# El .env del puente es el canónico: TELEGRAM_TOKEN/TELEGRAM_CHAT_ID.
-# `load_env` acepta ambas grafias (con y sin doble underscore).
+# Credenciales centralizadas en el .env del servicio de datos; admite ambas grafías.
 _ENV_CANDIDATES = (
-    ROOT / "atas-bridge" / ".env",      # preferido: el puente es quien notifica
+    ROOT / "market-data-bridge" / ".env",      # preferido: el puente es quien notifica
     HERE / ".env",
 )
 

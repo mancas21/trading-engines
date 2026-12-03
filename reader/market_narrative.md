@@ -124,6 +124,179 @@ Polymarket sin mercados (URLError). Gate verdict UNAVAILABLE por contrato roto
 NEUTRAL por construcción. Modo READ-ONLY: sin plan (Rule 10). Sin ATAS ni chart
 tab de TakeProfit abierta: sin footprint ni tape.
 
+**30-nov 14:35 COT — JUP (continuación de la lectura del 27-nov):** el rebote
+que entonces se sostenía sobre 0,2465 falló: el precio perdió 0,2413 y hizo
+mínimo 0,2338 (14:15 UTC), recuperó hasta 0,2469 (17:15 UTC) y ahora cotiza
+**0,2420** (Binance 0,2419, −2,7% 24h; CoinGecko 0,2438, −2,0%). En 15m la
+secuencia es LH 0,2487→0,2469 con HL 0,2338→0,2413: compresión, no tendencia;
+cierre de la última barra cerrada 0,2434 por debajo de EMA20 0,2426 y EMA50
+0,2428 (ambas por encima del precio). Fib del drop 0,2487→0,2338: 0,5 en
+0,24125 y 0,618 en 0,2430 — el precio está justo entre ambos. TakeProfit WS2:
+libro B 64% (1,15M) vs S 36% (641,7K), muro bid 0,2413 (79,92K) y muro ask
+0,2429 (76,50K) con total ask 398,10K; spread 1 (0,04%); tape 0,1/s, 10s Δ
++36 (flujo casi nulo, sin pánico). Funding −0,00646%/8h (cortos pagan, igual
+que el −0,0076% del 27-nov): sigue siendo subida/caída con cortos cubriendo, no
+compra nueva. Macro rojo sincronizado: BTC −3,6%, ETH −2,4%, SOL −2,2%.
+Polymarket sin mercados abiertos. **Cambio de régimen del repo:** el 28-nov se
+retiró `reader/verdict.py` (repo convertido a solo lectura), así que ya no hay
+gate ni bias publicado: scanner 4 venues vivas, bias NEUTRAL por construcción,
+modo READ-ONLY sin plan (Rule 10). Niveles abiertos: 0,2413 (perderlo con
+cierre 15m abre 0,2395/0,2338) y 0,2457–0,2469 (recuperar confirma el HL).
+
+**30-nov 17:26 COT — JUP (misma sesión, 3 h después):** el escenario de
+"recuperar 0,2457–0,2469" se CUMPLIÓ. Mínimo 0,2411 (20:15 UTC) defendido,
+rally a 0,2477 (barra cerrada 22:00 UTC) y precio live **0,2463** en TakeProfit
+(chart ahora en **5m**, lo cambió el usuario). La secuencia de LH quedó rota:
+0,2469 → 0,2448 → 0,2454 → 0,2477; EMA20 0,2434 / EMA50 0,2431 ya están por
+debajo del precio. TakeProfit WS2: tape **4,8/s · 10s Δ +3.939** con bloque de
+compra 5.232 en 0,2462 (agresión compradora real, no shorts cubriendo); libro
+B 64% (1,04M) vs S 36% (588,56K), muro ask 0,2470 (47,66K) y muros bid 0,2454
+(78,48K) / 0,2455 (75,81K). Funding **+0,00003003** (+0,003%/8h): volvió a
+positivo desde el −0,00646% de las 14:35 — los largos vuelven a pagar. Macro
+menos rojo: JUP +0,27%, BTC −0,70%, ETH +0,97%, SOL +2,10% (JUP va detrás de
+SOL/ETH). Polymarket sin mercados. Gate sigue retirado, READ-ONLY sin plan.
+Niveles ahora: 0,2470 (muro ask / techo inmediato) y 0,2454–0,2455 (muros bid
+que sostienen el rally); perder 0,2454 con cierre 15m devuelve el precio a la
+compresión previa.
+
+**30-nov 20:09 COT — JUP (cierre de sesión, con el indicador nuevo en vivo):**
+el máximo 0,2506 (23:45 UTC) no se sostuvo; precio live **0,2454** TakeProfit /
+0,2451 Binance (−1,1% 24h). 15m: HH 0,2506 con HL 0,2411→0,2424 y última barra
+cerrada 0,2451, por debajo de EMA20 0,2458 pero sobre EMA50 0,2447. Chart ahora en
+**5m** y el indicador `TPO and Footprint Confluence` ya está aplicado: POC y VAL
+0,2440, VAH 0,2450, IB midpoint 0,2455, delta de footprint **+28.284** (agresión
+compradora fuerte en el perfil). Precio entre VAH 0,2450 y IB 0,2455: aceptación
+por encima del value area, sin confirmar el eje de sesión. Book WS2 B 59%
+(1,01M) vs S 41% (714,83K), muros ask 0,2457/0,2458 (~58–59K) y muro bid 0,2449
+(92,46K), total bid acumulado 0,2445 (350,92K). Tape header 0,0/s Δ 0 (sin flujo
+fiable; solo prints aislados en 0,2454). Funding +0,0026%/8h, largo pagando
+ligeramente. Macro: BTC −1,17%, ETH 0,00%, SOL +0,88%. Scanner 4 venues vivo;
+gate retirado, READ-ONLY sin plan. Niveles abiertos: 0,2455 (IB midpoint) y
+0,2449/0,2440 (muro bid / VAL); perder 0,2440 con cierre 15m rompe el value area.
+
+**30-nov 20:44 COT — JUP (feed en vivo corregido):** el escenario bajista se
+cumplió: perdió 0,2440 y cotiza **0,2425** Binance / 0,2427 TakeProfit (−0,98%
+24h), justo sobre el mínimo local 0,2424 (21:30 UTC). 15m: mínimos 0,2411→0,2424
+y máximo 0,2506; última barra cerrada 0,2429 (01:15 UTC), por debajo de EMA20
+0,2454 y EMA50 0,2446. Book WS2 B 61% (1,07M) vs S 39% (697,64K) con muros bid
+0,2420/0,2419 (~59–64K) y muro ask 0,2432 (63,16K); tape un bloque aislado de
+compra 3.704 en 0,2427. El feed WebSocket del indicador traía flujo de XRPUSDT
+porque `DataFeed` no conoce el instrumento del chart: se corrigió con
+`?symbol=JUPUSDT` (v4) y ahora reporta para JUP tape Δ +2.842, book imbalance
+−94,3% en el mejor libro, muros 0,2420/0,2421 y funding +0,0026%/8h. Macro JUP
+−1,04% vs BTC −0,76%, ETH +0,58%, SOL +1,55%: JUP queda rezagado del rebote del
+complejo. Scanner 4 venues vivo, gate retirado, sin plan. Niveles: 0,2446 (EMA50)
+y 0,2454 (EMA20) para recuperar; 0,2420/0,2419 como piso, y 0,2411/0,2338 si cede.
+
+**01-dic 11:21 COT — JUP (reversión completa en 15 h):** recuperó 0,2446 y 0,2454
+y ahora cotiza **0,2476** Binance / 0,2479 TP (+1,48% 24h). Máximos 0,2496
+(04:00 UTC), 0,2495 (09:30) y 0,2506 (11:30); mínimos 0,2404 (06:45), 0,2463
+(10:00) y 0,2399 (14:30). Última barra cerrada 0,2479, ya por encima de EMA20
+0,2458 y EMA50 0,2457 (casi igualadas: compresión de medias). Tape agresivo:
+10s Δ **+11.464** con bloque de 11.512 en 0,2480; el feed v4 confirma el mismo
+símbolo con tape Δ −11.788 en la muestra anterior (rápido reverso) y book
+imbalance −99,1% en el mejor libro. Book WS2 B 61% (845,80K) vs S 39% (541,49K),
+muro ask 0,2485 (29,61K) y muro bid 0,2472 (65,60K) con total 0,2471 (246,88K).
+Funding volvió a **−0,00000474** (−0,00047%/8h): los cortos pagan otra vez.
+Macro rojo→verde: BTC +2,94%, ETH +3,17%, SOL +3,00%, JUP +1,53% — el complejo
+rebota más fuerte que JUP. Scanner 4 venues, feed/túnel activos, gate retirado.
+Niveles: 0,2485/0,2496 como techo; 0,2463/0,2457 como soporte de la recuperación.
+
+**01-dic 16:05 COT — JUP (falló el techo 0,2485):** el máximo 0,2508 (18:45
+UTC) fue rechazado y el precio retrocedió a **0,2450** Binance / 0,2448 TP
+(+0,29% 24h), por debajo de EMA20 0,2469 y EMA50 0,2466. 15m: mínimos 0,2463
+→ 0,2399 → 0,2443, máximos 0,2506 → 0,2499 → 0,2508: LH seguido de HL todavía
+vivo, con el rebote de 0,2443 sin llegar a las medias. Feed JUPUSDT en vivo:
+tape Δ +771, book imbalance +17,7%, muro bid 0,2448 (182K) vs ask 0,2449
+(60,8K). WS2 B 71% (1,31M) vs S 29% (546,03K), muro ask 0,2454 (51,21K) y
+muro bid 0,2440 (194,80K) con total 0,2439 (622K). Funding volvió a positivo
++0,005%/8h (largos pagando). Macro risk-on sincronizado: BTC +3,28%, ETH +2,88%,
+SOL +3,60%, JUP +0,44% — JUP se queda muy por detrás del complejo otra vez.
+Scanner 4 venues, feed/túnel activos, gate retirado, sin plan. Niveles: 0,2466/
+0,2469 (medias, techo inmediato) y 0,2443/0,2440 como piso; perder 0,2439 abre
+0,2399.
+
+**02-dic 13:35 COT — tablero de 12 pares (scanner + Binance 1h):** 10/12 en
+rojo 24h; solo ARB +1,16% y XAU +0,13% verdes. HH/HL todavía vivo en BTC
+(60.007, −1,44%, pos 0,29), JUP (0,2413, −1,14%, pos 0,36), SOL (72,38,
+−1,32%, pos 0,24) y SUI (0,674, −0,56%, pos 0,46): son pullbacks dentro de
+estructura alcista, no tendencias activas. Rango/mixto: PEPE 0,0034619 (−3,08%,
+LH/HL), ARB 0,11725 (+1,16%, LH/HL), ETH 1.683,34 (−1,50%, solo HL). Flojos con
+mínimos decrecientes: HYPE 66,90 (−3,81%, pos 0,16), XRP 0,9402 (pos 0,15),
+NVDA 154,45 (pos 0,25), SPCX 136,17 (pos 0,27) y XAU 3.646 (LH/LL pero pos
+0,83, divergente). JUP objetivo: rango 24h 0,236–0,2508, media 20/50 0,2469/
+0,2466, soporte 0,236/0,2399. La rotura que cambia el tablero: BTC cerrar 1h
+sobre 61.294 (reanuda HH/HL) o perder 59.475 (rompe el patrón del núcleo).
+
+**02-dic 13:45 COT — SUI (session-stats v2 + ADX + funding):** precio 0,6743,
+apertura de sesión UTC 0,6675, 14 barras 1h transcurridas, 61 sesiones
+comparables. z horizon-matched **0,55 (LOW)** → sin estiramiento estadístico,
+no se evalúa agotamiento. Régimen vol 0,53%/barra vs mediana 0,74% (ratio 0,71,
+low-vol limítrofe, sin ajuste). Kurtosis exceso 9,29 → colas gordas, se usan
+cuantiles empíricos. Piso estadístico: stretch −1σ 0,6429 / −2σ 0,6285;
+N-bar(14) −2σ 0,6306; 1-bar −2σ 0,6618; p10 pullback 0,6443 y p5 0,6210.
+Techo: stretch +1σ 0,6814 / +2σ 0,7101; p90 rally 0,7043. ADX14 1h 13,7 sin
+tendencia, +DI 26,5 > −DI 18,9. Funding −0,00231%/8h (cortos pagan) con OI
+91,85M SUI / $61,7M y LS 2,04 (67% long accounts): largos cargados por número,
+pero pagando los cortos → asimetría/squeeze risk si sube. Feed SUIUSDT: tape Δ
++26.249, book imbalance +51,6%, muros 0,6742 (288,7K) vs 0,6743 (282,6K).
+Macro SUI −0,44% vs BTC −1,23% / ETH −1,24%: resiste algo mejor. TakeProfit
+sigue en JUP, sin tape/DOM propio de SUI. Modo READ-ONLY: contexto, sin plan.
+
+**02-dic 13:51 COT — SUI (brief fresco con panel obligatorio):** precio 0,6759,
+sesión 0,6675, 14 barras 1h, 61 sesiones comparables. z 0,63 LOW; sesión +2σ
+0,7101 / −2σ 0,6285, 1-bar ±2σ 0,6879/0,6635; p10 0,6460, p90 0,7061. ADX14
+14,1 con +DI 27,4 > −DI 17,5; vol 0,53% vs 0,74% (ratio 0,72) → compresión.
+Funding −0,00231%/8h, OI 91,85M ($61,7M), LS 2,04 con 67% long accounts.
+Estructura 1h HH 0,6816 pero LL 0,6601; 15m LH 0,6816→0,6758 con HL
+0,6601→0,6671→0,6657: mixto. Feed SUIUSDT: tape Δ osciló −1.501 → +16.299 en
+segundos, imbalance −51% → −15,7%, muros 0,6756/0,6760 vs 0,6757/0,6761.
+CoinGecko SUI −0,21% vs BTC −1,46%, ETH −1,55%: resiste. CORRECCIÓN 14:00 COT: TakeProfit SÍ estaba abierto en SUI/USDT.P (chart 5m +
+WS2 MarketDepth), mi lectura anterior declaró "sin widgets" por error de espera
+del grid. WS2: B 58% (1,71M) vs S 42% (1,26M), muro ask 0,6760 (606,13K) y
+muro bid 0,6739 (674,66K), footprint 5m Δ 7,9 neutro; tape en calentamiento
+(0,0/s, sin prints). Además el indicador `TPO and Footprint Confluence` está
+atado a `?symbol=JUPUSDT`: en el chart de SUI sus líneas de feed son flujo de
+JUP, no de SUI — declarado y descartado. Sin plan (READ-ONLY).
+
+**Solución del enlace del feed (14:10 COT):** Indie no expone el símbolo del
+chart (`Context` solo OHLCV/tiempo/índices/chart de dibujo; no `self.symbol`),
+así que no se puede ligar solo. Se publicó `TPO and Footprint Confluence Multi`
+(`platform_uid=MHA2Rsh9HcFbrz8a67mY8`, v1, compile + runtime OK) con parámetro
+**Flow symbol** que construye `?symbol=` en la URL del feed. En el chart de SUI
+hay que dejarlo en `SUIUSDT`; las copias ligadas a JUP/SUI quedan como histórico.
+Feed SUIUSDT verificado en vivo tras el cambio.
+
+**02-dic 09:57 COT — briefing de apertura / tablero:** 10/12 pares en rojo 24h;
+solo ARB +1,38% y XAU +0,18% verdes. HH/HL en BTC (59.824, −2,15%, pos 0,21),
+JUP (0,2415, −0,49%, pos 0,37), SOL (72,44, −1,56%, pos 0,27) y SUI (0,6745,
+−0,46%, pos 0,48): structure alcista pero en retroceso. Rango/mixto PEPE
+(−2,58%, LH/HL), ARB (+1,38%, LH/HL), ETH (−2,10%, solo HL). Flojos HYPE −4,02%
+pos 0,21, XRP pos 0,13, NVDA −4,38%, SPCX −0,96%, XAU divergente pos 0,82.
+SUI panel: sesión 0,6675, 15 barras, z 0,71 LOW (61 sesiones), sesión ±2σ
+0,7011/0,6319, 1-barra ±2σ 0,6882/0,6638, p10 0,6463, p90 0,7065; ADX14 13,6
+con +DI 24,3 > −DI 19,5; vol 0,52% vs 0,74% (ratio 0,70) compresión; funding
+−0,00231%/8h, OI 91,76M ($61,9M), LS 2,04 y 67,1% long accounts. Estructura 1h
+HH 0,6816 / HL 0,6657; 15m LH 0,6816→0,677 y HL 0,6657→0,6711. TakeProfit:
+WS1 chart en JUP, WS2 DOM en SUI (B 50% 1,15M vs S 50% 1,16M, muros 0,6777/
+0,6753, footprint 5m Δ 2,55K); tape WS2 en calentamiento. Feed SUIUSDT:
+tape Δ −10.937 → −6.591, imbalance +95,5% → −14,8% en segundos. Macro SUI
+−0,59% vs BTC −2,19%, ETH −2,09%, SOL −1,69%. Sin plan (READ-ONLY).
+
+**02-dic 10:55 COT — JUP (live analysis, par del chart y del DOM):** WS1 chart
+y WS2 MarketDepth ambos en JUP/USDT.P; tape WS2 en calentamiento. Precio 0,2388,
+sesión 0,2388, 16 barras 1h, rango 24h 0,236–0,2508 (pos 0,07). Stats v2:
+z 0,007 (61 sesiones) LOW; sesión ±2σ 0,2187/0,2617, 1-barra ±2σ 0,2337/0,2440,
+p10 0,2259, p90 0,2534; kurtosis 4,78; régimen 0,77 compresión. ADX14 11,5 con
+−DI 25,3 > +DI 19,4 (sesgo bajista débil, sin tendencia). Funding −0,00119%/8h,
+OI 52,45M JUP ($12,7M), LS 1,0186 y 50,5% long accounts (equilibrado).
+Estructura 1h LH 0,2508→0,2452 con HL 0,236→0,2379; 15m HH reciente 0,2439 y
+HL 0,2391: mixto, precio en la parte baja del rango. WS2 B 60% (1,49M) vs S 40%
+(991,8K), muros 0,2399 (607,9K) / 0,2377 (654,1K), footprint 30m neutro. Feed
+JUPUSDT: tape Δ −1.074 → +1.052, imbalance +54% → −56% en segundos. Macro JUP
+−3,58% vs BTC −2,32%, ETH −2,10%, SOL −2,08%: el más débil del complejo.
+Gate retirado, sin plan.
+
 **26-nov 10:37 COT:** SUI 0.6602 en el value area 3d (POC 0.66775, VAH 0.67784,
 VAL 0.64037) pero **bajo el POC** — el viejo piso 0.644 ya no está en juego:
 la caída desde 0.7178 del 18-nov se asentó en la mitad baja del valor. DOM

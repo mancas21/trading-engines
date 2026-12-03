@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Reinicio automático del bridge de ATAS.
+"""Restart the Binance market-data service when its local health endpoint fails.
 
-Si :8000 no responde, mata y relanza bridge_server.py.
-
-Uso:
-    python restart_bridge.py --once   # Intenta una vez
-    python restart_bridge.py --loop   # Bucle de vigilancia cada 60s
+Use:
+    python restart_bridge.py --once
+    python restart_bridge.py --loop
 """
 
+import json
 import subprocess
 import sys
 import time
@@ -15,55 +14,39 @@ import urllib.request
 
 
 BRIDGE_URL = "http://127.0.0.1:8000/health"
-BRIDGE_SCRIPT = r"C:\Users\Lenovo\trading-engines\atas-bridge\bridge_server.py"
-BRIDGE_DIR = r"C:\Users\Lenovo\trading-engines\atas-bridge"
+BRIDGE_SCRIPT = r"C:\Users\Lenovo\trading-engines\market-data-bridge\server.py"
+BRIDGE_DIR = r"C:\Users\Lenovo\trading-engines\market-data-bridge"
 
 
 def bridge_alive():
     try:
         with urllib.request.urlopen(BRIDGE_URL, timeout=8) as r:
-            return r.status == 200
+            return r.status == 200 and json.loads(r.read()).get("service") == "binance-market-data"
     except Exception:
         return False
 
 
 def restart_bridge():
-    print(f"[{__import__('datetime').datetime.now():%d/%m/%Y %H:%M:%S}] Bridge no responde. Relanzando...")
+    print(f"[{__import__('datetime').datetime.now():%d/%m/%Y %H:%M:%S}] Market-data service unhealthy. Running watchdog...")
     try:
-        # Matar procesos existentes de bridge_server.py
-        subprocess.run(
-            [
-                "powershell",
-                "-NoProfile",
-                "-Command",
-                "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*bridge_server.py' } | Stop-Process -Force -ErrorAction SilentlyContinue",
-            ],
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-        import time as _t
-        _t.sleep(2)
-
-        # Lanzar nuevo puente
         proc = subprocess.Popen(
-            ["python", "bridge_server.py"],
+            [sys.executable, "watchdog.py"],
             cwd=BRIDGE_DIR,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
-            creationflags=subprocess.CREATE_NEW_CONSOLE,
+            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS,
         )
-        print(f"  Bridge lanzado con PID {proc.pid}")
+        print(f"  Watchdog launched with PID {proc.pid}")
         return True
     except Exception as e:
-        print(f"  ERROR relanzando bridge: {e}")
+        print(f"  ERROR launching watchdog: {e}")
         return False
 
 
 def main():
     import argparse
 
-    parser = argparse.ArgumentParser(description="Watchdog del bridge de ATAS")
+    parser = argparse.ArgumentParser(description="Watchdog del servicio de datos Binance")
     parser.add_argument("--once", action="store_true", help="Verificar una vez y salir")
     parser.add_argument("--loop", action="store_true", help="Bucle cada 60s")
     args = parser.parse_args()
