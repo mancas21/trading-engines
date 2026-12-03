@@ -4,7 +4,9 @@ set -u
 rc=0
 
 for svc in trading-engines-bridge trading-engines-scanner trading-engines-reader; do
-    if systemctl is-active --quiet "${svc}.service"; then
+    if ! command -v systemctl >/dev/null 2>&1; then
+        echo "N/D   systemd  ${svc} (sin systemctl en esta máquina)"
+    elif systemctl is-active --quiet "${svc}.service"; then
         echo "OK    systemd  ${svc}"
     else
         echo "CAÍDO systemd  ${svc}"; rc=1
