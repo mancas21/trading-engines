@@ -44,7 +44,9 @@ def _get(url: str, timeout: float = 15.0):
 
 
 def _pair_to_symbol(pair: str) -> str:
-    return pair.replace("/", "").upper() + "USDT" if not pair.upper().endswith("USDT") else pair.upper()
+    # "BTC/USD" -> "BTCUSDT"; "1000PEPE/USD" -> "1000PEPEUSDT"
+    p = pair.upper()
+    return (p[:-4] + "USDT") if p.endswith("/USD") else p.replace("/", "")
 
 
 def collect() -> dict:
@@ -62,6 +64,17 @@ def collect() -> dict:
     dom_map = dom.get("dom") if isinstance(dom, dict) else None
     cvd_map = cvd.get("cvd") if isinstance(cvd, dict) else None
     der_map = der.get("derivatives") if isinstance(der, dict) else None
+    if isinstance(der_map, dict):
+        # funding/OI llegan por fapi REST; si el refresh está caído (p. ej. 451),
+        # el valor rancio se DECLARA ausente en vez de registrarse como actual.
+        stale = [s for s, v in der_map.items()
+                 if isinstance(v, dict) and v.get("timestamp")
+                 and time.time() - v["timestamp"] > 600.0]
+        for s in stale:
+            der_map[s] = None
+        der_map_stale = bool(stale)
+    else:
+        der_map_stale = True
 
     scanner_by_symbol: dict[str, dict] = {}
     if isinstance(rank, list):
@@ -107,7 +120,7 @@ def collect() -> dict:
     sources = {
         "bridge_dom": dom_map is not None,
         "bridge_cvd": cvd_map is not None,
-        "bridge_derivatives": der_map is not None,
+        "bridge_derivatives": der_map is not None and not der_map_stale,
         "liquidations": liq is not None,
         "scanner_rank": isinstance(rank, list),
         "coingecko_global": bool(glob),
@@ -152,7 +165,7 @@ _COLS = ("price", "tape_delta_usd", "tape_buy_pct", "tape_trades", "dom_imbalanc
          "flow_median", "flow_divergence", "basis_dispersion_bps")
 
 
-def record(db_path: Path = DEFAULT_DB) -> int:
+def record(db_path: Path = DEFAULT_DB, min_spacing_s: float = 3300.0, force: bool = False) -> int | None:
     data = collect()
     now = time.time()
     db_path.parent.mkdir(parents=True, exist_ok=True)
@@ -164,6 +177,12 @@ def record(db_path: Path = DEFAULT_DB) -> int:
         for col in _COLS:
             if col not in existing:
                 con.execute(f"ALTER TABLE snapshots ADD COLUMN {col} REAL")
+        if not force:
+            last_ts = con.execute("SELECT MAX(ts) FROM cycles").fetchone()[0]
+            if last_ts is not None and now - last_ts < min_spacing_s:
+                print(f"ciclo OMITIDO: el último es de hace {now - last_ts:,.0f}s "
+                      "(< espaciado mínimo); --force para grabar igual")
+                return None
         cur = con.execute(
             "INSERT INTO cycles (ts, mcap_usd, mcap_chg_24h, btc_dom_pct, liq_events,"
             " liq_long_usd, liq_short_usd, sources_json) VALUES (?,?,?,?,?,?,?,?)",
@@ -230,7 +249,7 @@ def report(db_path: Path = DEFAULT_DB, last: int = 2) -> str:
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if args and args[0] == "record":
-        record()
+        record(force="--force" in sys.argv)
         raise SystemExit(0)
     n = 2
     if "--last" in sys.argv:
