@@ -8,9 +8,9 @@ from indie.algorithms import Highest, Lowest, SinceHighest, SinceLowest
 @plot.line(color=color.RED, title='Max estructural')
 @plot.line(color=color.GREEN, title='Min estructural')
 @plot.line(color=color.GRAY, title='Punto medio')
-@plot.data(title='Barras desde max')
-@plot.data(title='Barras desde min')
-@plot.data(title='Rango pct')
+@plot.data('Barras desde max')
+@plot.data('Barras desde min')
+@plot.data('Rango pct')
 def Main(self, lookback):
     hh = Highest.new(self.high, lookback)[0]
     ll = Lowest.new(self.low, lookback)[0]
