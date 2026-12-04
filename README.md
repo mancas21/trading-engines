@@ -8,6 +8,9 @@ Fuentes retenidas: `market-data-bridge/` para datos no-chart de Binance Futures 
 |---|---|---|
 | `market-data-bridge/` | Servicio neutral Binance Futures: DOM, trades/CVD, liquidaciones, funding/OI | `:8000`; `server.py`, watchdog |
 | `scanner-engine/` | Colector multi-venue read-only | `:8090` `/health`, `/features`, `/rank` |
+| `reader/` | Snapshot de feeds no-chart, brief horario 24h y monitor de 15 min con alertas de precio (TZ COT); no calcula estructura de velas | `live_reader.py`, `phase_brief.py`, `monitor_15m.py` |
+| TakeProfit | Única fuente autorizada de charts/estructura visual; lectura independiente del snapshot CLI; borrador de indicador Indie de estructura | Plataforma TakeProfit, `reader/jup_estructura.indie.py` |
+| `backtest_prompts100/` | Análisis histórico | `run_all.py` |
 | `reader/` | Snapshot de feeds no-chart y brief horario 24h; no calcula estructura de velas | `live_reader.py`, `phase_brief.py` |
 | TakeProfit | Única fuente autorizada de charts/estructura visual; lectura independiente del snapshot CLI | Plataforma TakeProfit |
 | `automation/` | Health checks y utilidades de lectura | `health_check.py` |
