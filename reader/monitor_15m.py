@@ -21,7 +21,9 @@ COT = timezone(timedelta(hours=-5))  # Colombia: UTC-5 fijo, sin horario de vera
 # Niveles vigilados: medicion de cruces, no senales. Se registran en el log
 # y en el snapshot cuando el precio los toca o cruza.
 PRICE_ALERTS = {
-    "JUPUSDT": {"above": 0.2449, "below": 0.2338},
+    # Plan capitulacion 2026-12-05: invalidacion short 0.1837-0.1944,
+    # target extendido 0.1524 (piso estadistico 10d), piso del dia 0.1695.
+    "JUPUSDT": {"above": 0.2183, "below": 0.1924},
 }
 BRIDGE = "http://127.0.0.1:8000"
 SCANNER = "http://127.0.0.1:8090"
@@ -81,8 +83,8 @@ def main() -> None:
             alert_line = ""
             alerts = s.get("alerts", {}).get("JUPUSDT")
             if alerts:
-                alert_line = "  ALERTA JUP " + ", ".join(
-                (">0.2449" if "above" in alerts else "") + (" <0.2338" if "below" in alerts else ""))
+                parts = [f">{v}" if k == "above" else f"<{v}" for k, v in alerts.items()]
+                alert_line = "  ALERTA JUP " + ", ".join(parts)
             print(s["ts"], "ok" if s["bridge_ok"] and s["scanner_ok"] else "degraded", alert_line, flush=True)
         except Exception as e:
             with LOG.open("a", encoding="utf-8") as f:
