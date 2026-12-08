@@ -92,6 +92,17 @@ def save_state(st: dict) -> None:
     STATE.write_text(json.dumps(st, indent=1), encoding="utf-8")
 
 
+def _get_ua(url: str, timeout: float = 8.0):
+    """GET con User-Agent (OKX rechaza el UA por defecto de urllib con 403)."""
+    try:
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) trading-engines/1.0"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read())
+    except Exception:
+        return None
+
+
 def _ema(vals: list[float], n: int) -> float:
     k = 2.0 / (n + 1)
     e = vals[0]
@@ -160,6 +171,20 @@ def gather() -> dict:
             d["oi_d24h"] = (float(oih[-1]["sumOpenInterest"]) / float(oih[0]["sumOpenInterest"]) - 1) * 100
     elif d.get("oi") is None:
         d["missing"].append("OI")
+    # Fallback de funding donde Binance REST esta bloqueado: OKX perp
+    # (mismo subyacente, settle 8h vs 4h de Binance). Queda etiquetado.
+    if d.get("funding") is None:
+        okx = _get_ua("https://www.okx.com/api/v5/public/funding-rate?instId=JUP-USDT-SWAP")
+        row = (okx or {}).get("data", [{}])
+        row = row[0] if row else {}
+        if row.get("fundingRate"):
+            try:
+                d["funding"] = float(row["fundingRate"])
+                d["funding_src"] = "OKX JUP-SWAP (proxy de Binance)"
+                if row.get("nextFundingTime"):
+                    d["next_funding_ms"] = int(row["nextFundingTime"])
+            except (TypeError, ValueError):
+                pass
     return d
 
 
@@ -195,6 +220,8 @@ def compose(d: dict) -> str:
     L += ["", "DERIVADOS"]
     if d.get("funding") is not None:
         fline = f"  funding {d['funding'] * 100:+.4f}%"
+        if d.get("funding_src"):
+            fline += f" [{d['funding_src']}]"
         if d.get("next_funding_ms"):
             dt = datetime.fromtimestamp(d["next_funding_ms"] / 1000, COT)
             hrs = (dt - now).total_seconds() / 3600
