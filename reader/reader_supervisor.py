@@ -35,7 +35,9 @@ import signal
 import subprocess
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+
+COT = timezone(timedelta(hours=-5))  # hora de referencia del repo (Colombia, UTC-5 fijo)
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -236,7 +238,7 @@ def do_loop(interval: float, dry_run: bool = False) -> int:
 
 
 def log(msg: str) -> None:
-    line = f"[{datetime.now():%a %d/%m/%Y %H:%M:%S}] {msg}"
+    line = f"[{datetime.now(COT):%a %d/%m/%Y %H:%M:%S}] {msg}"
     print(line, flush=True)
     try:
         with open(LOG, "a", encoding="utf-8", errors="replace") as f:
@@ -279,7 +281,7 @@ def cycle(dry_run: bool = False) -> tuple[bool, str]:
         except Exception:
             st = {}
     st["last_cycle"] = time.time()
-    st["last_cycle_iso"] = datetime.now().isoformat()
+    st["last_cycle_iso"] = datetime.now(COT).isoformat()
 
     # Brief de fases multi-par (2026-10-24). Barre scanner + Binance; el
     # script se auto-limita por tiempo y respeta el marcador del cron del
@@ -365,7 +367,7 @@ def _loop_body(interval: float, dry_run: bool = False) -> int:
                           "retry_backoff_s", "degraded", "degraded_at"):
                     st.pop(k, None)
                 st["gave_up"] = False
-                st["gave_up_cleared_at"] = datetime.now().isoformat()
+                st["gave_up_cleared_at"] = datetime.now(COT).isoformat()
                 log(f"estado del proceso anterior ya no aplica ({', '.join(stale)}): "
                     f"este proceso cicla bien. limpiado a las "
                     f"{st['gave_up_cleared_at']}")
@@ -399,7 +401,7 @@ def _loop_body(interval: float, dry_run: bool = False) -> int:
             except Exception:
                 pass
             st["paused"] = True
-            st["paused_at"] = datetime.now().isoformat()
+            st["paused_at"] = datetime.now(COT).isoformat()
             st["retry_attempt"] = attempts
             st["retry_backoff_s"] = backoff
             write_status(st)
@@ -434,7 +436,7 @@ def _loop_body(interval: float, dry_run: bool = False) -> int:
                 st["paused"] = True
                 st["gave_up"] = False
                 st["degraded"] = True
-                st["degraded_at"] = datetime.now().isoformat()
+                st["degraded_at"] = datetime.now(COT).isoformat()
                 write_status(st)
                 backoff = RETRY_EXHAUSTED_S
                 attempts = MAX_RETRY_ATTEMPTS      # no crece sin limite
@@ -463,7 +465,7 @@ def _loop_body(interval: float, dry_run: bool = False) -> int:
             st.pop("degraded", None)
             st.pop("degraded_at", None)
             st["gave_up"] = False
-            st["recovered_at"] = datetime.now().isoformat()
+            st["recovered_at"] = datetime.now(COT).isoformat()
             write_status(st)
         paused_was = False
 
