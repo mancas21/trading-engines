@@ -81,6 +81,9 @@ _CG_BY_TICKER = {
     "BTCUSDT": "bitcoin",
     "ETHUSDT": "ethereum",
     "SOLUSDT": "solana",
+    "HYPEUSDT": "hyperliquid",
+    "SUIUSDT": "sui",
+    "LINKUSDT": "chainlink",
 }
 
 
@@ -93,18 +96,28 @@ def src_prices_24h(symbol: str | None = None) -> dict:
     que un fallo se ve'ia como "fuente ausente" sin motivo.
     """
     out = {"ok": False, "source": "coingecko"}
-    cg_id = _CG_BY_TICKER.get(str(symbol or "").upper())
-    ids = "bitcoin" + ("," + cg_id if cg_id and cg_id != "bitcoin" else "")
-    try:
-        with urllib.request.urlopen(
-                "https://api.coingecko.com/api/v3/simple/price?ids=" + ids +
-                "&vs_currencies=usd&include_24hr_change=true", timeout=20) as r:
-            out["prices"] = json.loads(r.read().decode())
-        out["ok"] = True
-        out["cg_id"] = cg_id
-    except Exception as e:
-        out["error"] = f"{type(e).__name__}: {str(e)[:60]}"
+    ticker = str(symbol or "").upper()
+    cg_id = _CG_BY_TICKER.get(ticker)
+    out["cg_id"] = cg_id
+    if cg_id is None:
+        # Sin id no hay precio del activo analizado. Antes esto dejaba ok=True
+        # con solo bitcoin: el mismo defecto que el de SOL por JUP.
+        out["error"] = f"sin id de CoinGecko para {ticker or '?'}: no hay precio 24h del activo analizado"
         out["price_error"] = out["error"]
+    else:
+        ids = "bitcoin" + ("," + cg_id if cg_id != "bitcoin" else "")
+        try:
+            with urllib.request.urlopen(
+                    "https://api.coingecko.com/api/v3/simple/price?ids=" + ids +
+                    "&vs_currencies=usd&include_24hr_change=true", timeout=20) as r:
+                prices = json.loads(r.read().decode())
+            if cg_id not in prices:
+                raise ValueError(f"CoinGecko no devolvio {cg_id}")
+            out["prices"] = prices
+            out["ok"] = True
+        except Exception as e:
+            out["error"] = f"{type(e).__name__}: {str(e)[:60]}"
+            out["price_error"] = out["error"]
     d = _json(f"{BRIDGE}/dom")
     ds = d.get("dom") or d
     out["dom_source"] = d.get("source") or (ds.get("source") if isinstance(ds, dict) else None)

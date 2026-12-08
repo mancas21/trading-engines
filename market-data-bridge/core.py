@@ -151,8 +151,19 @@ class MarketState:
             delta_usd += t["qty"] * t["price"] * (1.0 if t["side"] == "buy" else -1.0)
             n += 1
         total = buy_qty + sell_qty
+        # El deque tiene tope (tape_size). En un simbolo muy activo la cinta
+        # retenida no llega a cubrir la ventana: antes se reportaba window_s
+        # como si siempre fuera 1 h. Ahora se declara la cobertura real.
+        trades = state["trades"]
+        oldest = trades[0]["ts"] if trades else None
+        now = time.time()
+        covered = (now - max(cutoff, oldest)) if oldest is not None else 0.0
+        truncated = (trades.maxlen is not None and len(trades) == trades.maxlen
+                     and oldest is not None and oldest > cutoff)
         return {
             "window_s": self._tape_window_s,
+            "window_covered_s": round(max(0.0, covered), 1),
+            "window_truncated": truncated,
             "trades_window": n,
             "delta_usd_window": delta_usd if n else None,
             "buy_pct_window": (100.0 * buy_qty / total) if total else None,

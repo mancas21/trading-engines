@@ -23,6 +23,13 @@ FAPI = "https://fapi.binance.com"
 STATE = MarketState(SYMBOLS)
 app = FastAPI(title="Binance Market Data", version="1.0.0")
 _tasks: list[asyncio.Task] = []
+# Último error por símbolo en el refresco de derivados (REST). Antes el fallo
+# era un `continue` mudo: el símbolo salía como available=false sin motivo.
+DERIV_ERRORS: dict[str, str] = {}
+
+
+def _record_deriv_error(symbol: str, exc: BaseException) -> None:
+    DERIV_ERRORS[symbol] = f"{type(exc).__name__}: {str(exc)[:120]}"
 
 
 def _rest_json(path: str, timeout: float = 8.0):
@@ -79,6 +86,9 @@ async def _refresh_derivatives() -> None:
                     return_exceptions=True,
                 )
                 values = {"symbol": symbol, "source": "binance_futures_rest", "available": True}
+                failures = [e for e in (premium, interest, ratio) if isinstance(e, Exception)]
+                if failures:
+                    _record_deriv_error(symbol, failures[0])
                 if not isinstance(premium, Exception):
                     values["mark_price"] = _float(premium.get("markPrice"))
                     values["funding_rate"] = _float(premium.get("lastFundingRate"))
@@ -91,7 +101,10 @@ async def _refresh_derivatives() -> None:
                     values["short_account_pct"] = _float(ratio[-1].get("shortAccount"))
                 if len(values) > 3:
                     STATE.set_derivatives(symbol, values)
-            except Exception:
+                    if not failures:
+                        DERIV_ERRORS.pop(symbol, None)
+            except Exception as exc:
+                _record_deriv_error(symbol, exc)
                 continue
             await asyncio.sleep(0.15)
         await asyncio.sleep(60)
@@ -121,7 +134,7 @@ async def shutdown():
 
 @app.get("/health")
 async def health():
-    return STATE.health()
+    return {**STATE.health(), "derivatives_errors": dict(DERIV_ERRORS)}
 
 
 @app.get("/symbols")

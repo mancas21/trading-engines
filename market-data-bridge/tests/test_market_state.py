@@ -68,3 +68,30 @@ class MarketStateTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TapeWindowCoverageTests(unittest.TestCase):
+    def test_full_tape_reports_truncated_window(self):
+        s = MarketState(["BTCUSDT"], tape_size=3, tape_window_s=3600.0)
+        now_ms = int(time.time() * 1000)
+        for i in range(5):  # 5 trades in a deque of 3: the oldest ones are gone
+            s.on_trade("BTCUSDT", price=100.0 + i, qty=1.0, buyer_is_maker=False,
+                       ts_ms=now_ms - (5 - i) * 1000)
+        snap = s.cvd("BTCUSDT")
+        self.assertEqual(snap["window_s"], 3600.0)
+        self.assertTrue(snap["window_truncated"])
+        self.assertLess(snap["window_covered_s"], 3600.0)
+        self.assertGreater(snap["window_covered_s"], 0.0)
+
+    def test_short_tape_reports_full_coverage_not_truncated(self):
+        s = MarketState(["BTCUSDT"], tape_size=100, tape_window_s=3600.0)
+        now_ms = int(time.time() * 1000)
+        s.on_trade("BTCUSDT", price=100.0, qty=1.0, buyer_is_maker=False, ts_ms=now_ms - 60_000)
+        snap = s.cvd("BTCUSDT")
+        self.assertFalse(snap["window_truncated"])
+        self.assertAlmostEqual(snap["window_covered_s"], 60.0, delta=2.0)
+
+    def test_empty_tape_has_zero_coverage(self):
+        snap = MarketState(["BTCUSDT"]).cvd("BTCUSDT")
+        self.assertEqual(snap["window_covered_s"], 0.0)
+        self.assertFalse(snap["window_truncated"])

@@ -32,16 +32,16 @@ import argparse
 import json
 import time
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 STATE = HERE / "phase_state.json"
+# Hora de referencia del repo: Colombia, UTC-5 fijo (sin horario de verano).
+# No usar datetime.now() sin zona: en el VPS dara la hora del servidor.
+COT = timezone(timedelta(hours=-5))
 
 PHASE_EVERY_S = 3600.0        # 1 h: la frecuencia que reemplaza al 15-min
-STALE_GRACE_S = 1800.0        # el cron del agente refresca el marcador; si
-                              # lleva >30 min sin poder escribirse, el suelo
-                              # asume que la app esta cerrada y toma el turno.
 SCANNER = "http://127.0.0.1:8090"
 FAPI = "https://fapi.binance.com"
 
@@ -132,7 +132,7 @@ def compose(rows: list[dict]) -> str:
         groups[g].append(
             f"{r['name']} {r['last']:g} — {label} "
             f"({signo}{r['chg']:.1f}% 24h, posición {r['pos']:.0%} del rango 24h)")
-    L = [f"SNAPSHOT 24H — {datetime.now():%H:%M}", ""]
+    L = [f"SNAPSHOT 24H — {datetime.now(COT):%H:%M} COT", ""]
     for key, title in GROUP_ORDER:
         if groups[key]:
             L.append(title)
@@ -149,12 +149,21 @@ def compose(rows: list[dict]) -> str:
     return "\n".join(L)
 
 
-def should_send(force: bool) -> bool:
+def _marker_key(dry: bool) -> str:
+    # Un dry-run lleva su propio marcador: si no, nunca registra nada y el
+    # bucle del supervisor vuelve a barrer Binance en cada tick (30 s).
+    return "last_dry" if dry else "last_sent"
+
+
+def should_send(force: bool, dry: bool = False) -> bool:
+    """Toca un brief si se fuerza o si han pasado PHASE_EVERY_S desde el
+    ultimo envio (o dry-run) registrado. El cron del agente y este suelo
+    escriben el mismo marcador: el que envia primero deja al otro en silencio."""
     if force:
         return True
     st = load_state()
-    last = float(st.get("last_sent") or 0.0)
-    return (time.time() - last) > max(PHASE_EVERY_S, STALE_GRACE_S)
+    last = float(st.get(_marker_key(dry)) or 0.0)
+    return (time.time() - last) >= PHASE_EVERY_S
 
 
 def send(text: str) -> tuple[bool, str]:
@@ -165,9 +174,9 @@ def send(text: str) -> tuple[bool, str]:
 
 
 def do_once(dry: bool = False, force: bool = False) -> int:
-    if not should_send(force):
+    if not should_send(force, dry=dry):
         st = load_state()
-        age = (time.time() - float(st.get("last_sent") or 0)) / 60
+        age = (time.time() - float(st.get(_marker_key(dry)) or 0)) / 60
         print(f"  phase: todavia no toca ({age:.0f} min desde el ultimo; "
               f"por {st.get('by', '?')})")
         return 0
@@ -180,14 +189,19 @@ def do_once(dry: bool = False, force: bool = False) -> int:
     print("  " + text.replace("\n", "\n  "))
     print("  " + "-" * 46)
     if dry:
+        st = load_state()
+        st["last_dry"] = time.time()
+        save_state(st)
         print("  (dry-run: no enviado)")
         return 0
     ok, msg = send(text)
     print(f"  telegram: {'OK' if ok else 'FALLO — ' + msg}")
     if ok:
-        save_state({"last_sent": time.time(),
-                    "sent_iso": datetime.now().isoformat(),
-                    "by": "supervisor"})
+        st = load_state()
+        st.update({"last_sent": time.time(),
+                   "sent_iso": datetime.now(COT).isoformat(),
+                   "by": "supervisor"})
+        save_state(st)
     return 0 if ok else 1
 
 
