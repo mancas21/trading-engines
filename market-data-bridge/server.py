@@ -75,6 +75,45 @@ async def _symbol_stream(symbol: str) -> None:
             delay = min(delay * 2.0, 30.0)
 
 
+async def _mark_price_stream() -> None:
+    """Funding + mark price en vivo via !markPrice@arr (WebSocket).
+    Funciona incluso donde el REST de fapi esta bloqueado por region
+    (HTTP 451, p. ej. us-central1): mismo host fstream que los streams
+    de trade/depth. Alimenta set_derivatives con la misma forma que el
+    refresco REST, de modo que /derivatives deja de depender de REST."""
+    url = "wss://fstream.binance.com/ws/!markPrice@arr"
+    delay = 1.0
+    while True:
+        try:
+            async with websockets.connect(url, ping_interval=20, ping_timeout=20, close_timeout=5) as ws:
+                delay = 1.0
+                async for raw in ws:
+                    event = json.loads(raw)
+                    items = event.get("data", event)
+                    if isinstance(items, dict):
+                        items = [items]
+                    now = time.time()
+                    for item in items:
+                        if not isinstance(item, dict):
+                            continue
+                        symbol = item.get("s")
+                        if symbol not in SYMBOLS:
+                            continue
+                        STATE.set_derivatives(symbol, {
+                            "symbol": symbol,
+                            "source": "binance_futures_ws_markprice",
+                            "available": True,
+                            "mark_price": _float(item.get("p")),
+                            "funding_rate": _float(item.get("r")),
+                            "next_funding_time": item.get("T"),
+                        }, ts=now)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            await asyncio.sleep(delay)
+            delay = min(delay * 2.0, 30.0)
+
+
 async def _refresh_derivatives() -> None:
     while True:
         for symbol in SYMBOLS:
@@ -121,6 +160,7 @@ def _float(value):
 async def startup():
     _tasks.extend(asyncio.create_task(_symbol_stream(symbol)) for symbol in SYMBOLS)
     _tasks.append(asyncio.create_task(_refresh_derivatives()))
+    _tasks.append(asyncio.create_task(_mark_price_stream()))
 
 
 @app.on_event("shutdown")
