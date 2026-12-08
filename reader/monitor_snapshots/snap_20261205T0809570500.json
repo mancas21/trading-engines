@@ -1,0 +1,187 @@
+{
+ "ts": "2026-12-05T08:09:57-05:00",
+ "bridge_ok": true,
+ "scanner_ok": true,
+ "dom": {
+  "BTCUSDT": {
+   "imbalance_pct": 30.576923076923073,
+   "best_bid": 41189.0
+  },
+  "ETHUSDT": {
+   "imbalance_pct": 64.05723045477772,
+   "best_bid": 1263.48
+  },
+  "HYPEUSDT": {
+   "imbalance_pct": -32.161800853853116,
+   "best_bid": 55.1
+  },
+  "SOLUSDT": {
+   "imbalance_pct": 9.955758225089339,
+   "best_bid": 53.4
+  },
+  "XAUUSDT": {
+   "imbalance_pct": 57.072983231634076,
+   "best_bid": 3792.2
+  },
+  "XRPUSDT": {
+   "imbalance_pct": 19.796836683597768,
+   "best_bid": 0.7051
+  },
+  "JUPUSDT": {
+   "imbalance_pct": 24.824902024637012,
+   "best_bid": 0.1697
+  },
+  "NVDAUSDT": {
+   "imbalance_pct": -1.428948294055575,
+   "best_bid": 131.05
+  },
+  "SPCXUSDT": {
+   "imbalance_pct": 10.921562151476428,
+   "best_bid": 130.52
+  },
+  "SUIUSDT": {
+   "imbalance_pct": 37.77684373559134,
+   "best_bid": 0.5196
+  },
+  "ARBUSDT": {
+   "imbalance_pct": -4.034264141031981,
+   "best_bid": 0.0903
+  },
+  "1000PEPEUSDT": {
+   "imbalance_pct": 28.629226572354057,
+   "best_bid": 0.002656
+  }
+ },
+ "cvd": {
+  "BTCUSDT": {
+   "delta_qty": 283.6900000000002,
+   "delta_usd": 11697592.045200031,
+   "last": 41196.0
+  },
+  "ETHUSDT": {
+   "delta_qty": 6138.694000000119,
+   "delta_usd": 7757289.081670043,
+   "last": 1263.14
+  },
+  "SOLUSDT": {
+   "delta_qty": 20441.34999999997,
+   "delta_usd": 1092008.5591999977,
+   "last": 53.38
+  },
+  "XRPUSDT": {
+   "delta_qty": 597903.499999997,
+   "delta_usd": 421828.1851399999,
+   "last": 0.705
+  },
+  "HYPEUSDT": {
+   "delta_qty": 6420.420000000022,
+   "delta_usd": 353514.06420999847,
+   "last": 55.08
+  },
+  "XAUUSDT": {
+   "delta_qty": 104.7169999999999,
+   "delta_usd": 397027.26468999963,
+   "last": 3792.2
+  },
+  "JUPUSDT": {
+   "delta_qty": 34457.0,
+   "delta_usd": 5895.263499999993,
+   "last": 0.1698
+  }
+ },
+ "derivs": {
+  "BTCUSDT": {
+   "funding": 4.957e-05,
+   "oi": 118286.432
+  },
+  "ETHUSDT": {
+   "funding": 3.626e-05,
+   "oi": 2729777.69
+  },
+  "SOLUSDT": {
+   "funding": 9.455e-05,
+   "oi": 10280588.68
+  },
+  "XRPUSDT": {
+   "funding": 5.925e-05,
+   "oi": 267521981.4
+  },
+  "HYPEUSDT": {
+   "funding": 4.21e-05,
+   "oi": 5264866.6
+  },
+  "XAUUSDT": {
+   "funding": 0.0,
+   "oi": 104535.955
+  },
+  "JUPUSDT": {
+   "funding": -0.00020458,
+   "oi": 53963457.0
+  }
+ },
+ "scanner": {
+  "ETH/USD": {
+   "live": false,
+   "book5": null,
+   "flow": null
+  },
+  "SOL/USD": {
+   "live": false,
+   "book5": null,
+   "flow": null
+  },
+  "XRP/USD": {
+   "live": false,
+   "book5": null,
+   "flow": null
+  },
+  "HYPE/USD": {
+   "live": false,
+   "book5": null,
+   "flow": null
+  },
+  "SUI/USD": {
+   "live": false,
+   "book5": null,
+   "flow": null
+  },
+  "XAU/USD": {
+   "live": false,
+   "book5": null,
+   "flow": null
+  },
+  "SPCX/USD": {
+   "live": false,
+   "book5": null,
+   "flow": null
+  },
+  "NVDA/USD": {
+   "live": false,
+   "book5": null,
+   "flow": null
+  },
+  "ARB/USD": {
+   "live": false,
+   "book5": null,
+   "flow": null
+  },
+  "JUP/USD": {
+   "live": false,
+   "book5": null,
+   "flow": null
+  },
+  "BTC/USD": {
+   "live": false,
+   "book5": null,
+   "flow": null
+  },
+  "1000PEPE/USD": {
+   "live": false,
+   "book5": null,
+   "flow": null
+  }
+ },
+ "alerts": {
+  "JUPUSDT": {}
+ }
+}

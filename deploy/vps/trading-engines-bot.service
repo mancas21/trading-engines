@@ -1,0 +1,16 @@
+[Unit]
+Description=trading-engines — bot Telegram de dos vias (comandos read-only)
+After=network-online.target trading-engines-bridge.service
+Wants=network-online.target
+Requires=trading-engines-bridge.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/trading-engines/reader
+EnvironmentFile=-/opt/trading-engines/deploy/vps/engines.env
+ExecStart=/opt/trading-engines/.venv/bin/python telegram_bot.py
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

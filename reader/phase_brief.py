@@ -188,6 +188,57 @@ def gather() -> dict:
     return d
 
 
+def gather_market() -> list[dict]:
+    """Una fila por par del scanner: px del bridge (WS), 24h del ticker
+    (REST opcional), funding del bridge y cobertura multi-venue."""
+    rank = _get(f"{SCANNER}/rank") or {}
+    feats = _get(f"{SCANNER}/features") or {}
+    rows = []
+    for row in rank.get("rank", []):
+        name = row.get("pair", "")
+        sym = name.split("/")[0] + "USDT"
+        cvd = _get(f"{BRIDGE}/cvd/{sym}") or {}
+        der = _get(f"{BRIDGE}/derivatives/{sym}") or {}
+        t = _get(f"{FAPI}/fapi/v1/ticker/24hr?symbol={sym}", timeout=5)
+        f = feats.get(sym) if isinstance(feats, dict) else None
+        rows.append({
+            "name": name, "sym": sym,
+            "px": cvd.get("last_price"),
+            "chg24": float(t["priceChangePercent"]) if t else None,
+            "funding": der.get("funding_rate"),
+            "n_venues": row.get("n_venues"),
+            "book5": (f or {}).get("book_imb_5"),
+        })
+        time.sleep(0.15)  # pacing: Binance banea rafagas
+    return rows
+
+
+def compose_market(rows: list[dict]) -> str:
+    """Vision general de todos los pares del scanner, ordenada por 24h."""
+    now = datetime.now(COT)
+    L = [f"MERCADO \u00b7 {now:%H:%M} COT {now:%d-%b}", ""]
+    shown = 0
+    for r in sorted(rows, key=lambda r: -(r.get("chg24") if r.get("chg24") is not None else -999.0)):
+        if r.get("px") is None:
+            continue
+        parts = [f"{r['name']} {r['px']:g}"]
+        if r.get("chg24") is not None:
+            parts.append(f"{r['chg24']:+.1f}% 24h")
+        if r.get("funding") is not None:
+            parts.append(f"fund {r['funding'] * 100:+.4f}%")
+        if r.get("book5") is not None:
+            parts.append(f"book5 {r['book5']:+.2f}")
+        if r.get("n_venues"):
+            parts.append(f"{r['n_venues']}v")
+        L.append("  " + " | ".join(parts))
+        shown += 1
+    if not shown:
+        L.append("  sin datos (bridge/scanner no respondieron)")
+    L += ["", f"{shown} pares. Orden por cambio 24h cuando REST responde.",
+          "Lectura descriptiva read-only; no es senal."]
+    return "\n".join(L)
+
+
 def _fmt_px(v) -> str:
     return f"{v:.4f}" if isinstance(v, (int, float)) else "n/d"
 
@@ -312,7 +363,11 @@ def do_once(dry: bool = False, force: bool = False) -> int:
     if d.get("px") is None and d.get("btc_px") is None:
         print("  phase: sin datos (bridge/scanner no respondieron)")
         return 1
+    mrows = gather_market()
+    text_m = compose_market(mrows)
     text = compose(d)
+    print("  MERCADO — " + "-" * 46)
+    print("  " + text_m.replace("\n", "\n  "))
     print("  JUP INFORME — " + "-" * 46)
     print("  " + text.replace("\n", "\n  "))
     print("  " + "-" * 46)
@@ -322,6 +377,8 @@ def do_once(dry: bool = False, force: bool = False) -> int:
         save_state(st)
         print("  (dry-run: no enviado)")
         return 0
+    ok_m, msg_m = send(text_m)
+    print(f"  telegram mercado: {'OK' if ok_m else 'FALLO — ' + msg_m}")
     ok, msg = send(text)
     print(f"  telegram: {'OK' if ok else 'FALLO — ' + msg}")
     if ok:
