@@ -72,7 +72,22 @@ def snapshot() -> dict:
     return s
 
 
+def notify_alert(px, alerts: dict) -> None:
+    """Envia la alerta por Telegram via el camino unico (verdict_notify.send).
+    Best-effort: un fallo de red nunca debe tumbar el ciclo del monitor."""
+    try:
+        import verdict_notify as N
+        parts = ", ".join(f">{v}" if k == "above" else f"<{v}"
+                          for k, v in alerts.items())
+        N.send(f"ALERTA JUP {parts} | px {px} | {datetime.now(COT).isoformat(timespec='seconds')}")
+    except Exception:
+        pass
+
+
 def main() -> None:
+    # Deduplicacion: solo se envia al CAMBIAR el estado de alerta (o al volver
+    # a rango, lo que rearma). El log local sigue registrando cada ciclo.
+    last_alert: dict = {}
     while True:
         try:
             s = snapshot()
@@ -85,6 +100,11 @@ def main() -> None:
             if alerts:
                 parts = [f">{v}" if k == "above" else f"<{v}" for k, v in alerts.items()]
                 alert_line = "  ALERTA JUP " + ", ".join(parts)
+                if alerts != last_alert.get("JUPUSDT"):
+                    notify_alert(s.get("cvd", {}).get("JUPUSDT", {}).get("last"), alerts)
+                    last_alert["JUPUSDT"] = alerts
+            else:
+                last_alert.pop("JUPUSDT", None)
             print(s["ts"], "ok" if s["bridge_ok"] and s["scanner_ok"] else "degraded", alert_line, flush=True)
         except Exception as e:
             with LOG.open("a", encoding="utf-8") as f:
