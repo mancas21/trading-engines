@@ -89,7 +89,8 @@ async def _mark_price_stream() -> None:
                 delay = 1.0
                 async for raw in ws:
                     event = json.loads(raw)
-                    items = event.get("data", event)
+                    # !markPrice@arr en /ws/<stream> manda la LISTA directamente
+                    items = event if isinstance(event, list) else event.get("data", event)
                     if isinstance(items, dict):
                         items = [items]
                     now = time.time()
