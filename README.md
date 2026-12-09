@@ -10,7 +10,6 @@ Fuentes retenidas: `market-data-bridge/` para datos no-chart de Binance Futures 
 | `scanner-engine/` | Colector multi-venue read-only | `:8090` `/health`, `/features`, `/rank` |
 | `reader/` | Snapshot de feeds no-chart, brief horario 24h y monitor de 15 min con alertas de precio (TZ COT); no calcula estructura de velas | `live_reader.py`, `phase_brief.py`, `monitor_15m.py` |
 | TakeProfit | Única fuente autorizada de charts/estructura visual; lectura independiente del snapshot CLI; borrador de indicador Indie de estructura | Plataforma TakeProfit, `reader/jup_estructura.indie.py` |
-| `backtest_prompts100/` | Análisis histórico | `run_all.py` |
 | `reader/` | Snapshot de feeds no-chart y brief horario 24h; no calcula estructura de velas | `live_reader.py`, `phase_brief.py` |
 | TakeProfit | Única fuente autorizada de charts/estructura visual; lectura independiente del snapshot CLI | Plataforma TakeProfit |
 | `automation/` | Health checks y utilidades de lectura | `health_check.py` |
@@ -28,7 +27,7 @@ Fuentes retenidas: `market-data-bridge/` para datos no-chart de Binance Futures 
 
 El servicio Binance consulta feeds públicos y etiqueta cada respuesta como `binance_futures*`; no representa datos de ATAS. No reactives QAE ni dependencias retiradas. Los análisis históricos/backtests pueden leer velas, pero eso no las convierte en una fuente de chart del pipeline live.
 
-**Backtest fuera de este repo:** el laboratorio `backtest_prompts100/` y los estudios one-off (HMA IS/OOS, taker-flow edge) se movieron a `backtest-system/legacy/` el 2026-12-03, con historia. Aquí solo queda el puente de lectura (`scanner-engine/backtest_link.py` + `backtest_verify.py`) y la documentación del enlace.
+**Backtest fuera de este repo:** el laboratorio de 100 estrategias (`backtest_prompts100/`) y los estudios one-off (HMA IS/OOS, taker-flow edge) se movieron a `backtest-system/legacy/` el 2026-12-03 y el directorio retirado de este repo el 2026-12-09 (recuperable del historial). Aquí solo queda el puente de lectura (`scanner-engine/backtest_link.py` + `backtest_verify.py`) y la documentación del enlace.
 
 ## Feed en vivo para Indie
 
