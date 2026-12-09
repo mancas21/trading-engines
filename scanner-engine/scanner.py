@@ -39,7 +39,6 @@ import features as F          # noqa: E402
 import pairs as P            # noqa: E402
 import outcomes as OUT       # noqa: E402
 import recorder as RC        # noqa: E402
-import backtest_link as BTL  # noqa: E402  (capa de validacion: backtest-system)
 from poller import Poller    # noqa: E402
 
 DEFAULT_POLL_S = 15.0
@@ -386,11 +385,6 @@ class Scanner:
             "reference_venues": {p: _ref_venue(p) for p in self.pairs},
             "tape_coverage_floor_s": TAPE_MIN_COVERAGE_S,
             "tape_trade_floor": TAPE_MIN_TRADES,
-            # Puente a la capa de VALIDACION (backtest-system). Dice que par
-            # tiene una estrategia que pasa los gates del repo externo con
-            # artefacto verificado. No lleva metricas: /health se lee mucho y
-            # las metricas viven en el artefacto (run_id). Detalle: `for_pair()`.
-            "backtest_link": BTL.link_summary(),
         })
         return h
 
@@ -539,7 +533,7 @@ def _coverage_for(pairs: list[str]) -> dict:
 
 
 def _serve(sc: Scanner, port: int) -> None:
-    """Minimal stdlib HTTP surface: /health, /rank, /features, /backtest.
+    """Minimal stdlib HTTP surface: /health, /rank, /features.
 
     THREADED, not single-threaded, and this is not a style choice. A cycle takes
     ~22s live (32 venue polls). A single-threaded HTTPServer cannot answer
@@ -562,14 +556,6 @@ def _serve(sc: Scanner, port: int) -> None:
             elif u.path == "/features":
                 q = parse_qs(u.query)
                 body = sc.features_payload(q.get("pair", [None])[0])
-            elif u.path == "/backtest":
-                # Capa de validacion: candidatos con artefacto verificado.
-                #   /backtest                -> resumen por par
-                #   /backtest?pair=XRP%2FUSD -> candidatos + run_id + metricas
-                q = parse_qs(u.query)
-                pair = q.get("pair", [None])[0]
-                body = (BTL.for_pair(pair) if pair
-                        else BTL.link_summary())
             else:
                 self.send_error(404, "unknown endpoint")
                 return
