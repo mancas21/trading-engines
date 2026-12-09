@@ -26,12 +26,12 @@ if [ ! -f deploy/vps/engines.env ] && [ -f deploy/vps/engines.env.example ]; the
 fi
 
 echo "==> Instalar units systemd"
-for unit in trading-engines-bridge.service trading-engines-scanner.service trading-engines-reader.service trading-engines-monitor.service; do
+for unit in trading-engines-bridge.service trading-engines-scanner.service trading-engines-reader.service trading-engines-monitor.service trading-engines-bot.service; do
     ${SUDO:+$SUDO }install -m 644 "deploy/vps/${unit}" "${UNIT_DIR}/${unit}"
 done
 ${SUDO:+$SUDO }systemctl daemon-reload
-${SUDO:+$SUDO }systemctl enable --now trading-engines-bridge.service trading-engines-scanner.service trading-engines-reader.service trading-engines-monitor.service
+${SUDO:+$SUDO }systemctl enable --now trading-engines-bridge.service trading-engines-scanner.service trading-engines-reader.service trading-engines-monitor.service trading-engines-bot.service
 
 echo "==> Estado:"
-systemctl --no-pager --full status trading-engines-bridge.service trading-engines-scanner.service trading-engines-reader.service trading-engines-monitor.service | grep -E "●|Active:" || true
+systemctl --no-pager --full status trading-engines-bridge.service trading-engines-scanner.service trading-engines-reader.service trading-engines-monitor.service trading-engines-bot.service | grep -E "●|Active:" || true
 echo "Listo. Verificación: ./check.sh"

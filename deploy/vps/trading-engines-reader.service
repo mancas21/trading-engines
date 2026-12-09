@@ -7,7 +7,9 @@ Wants=network-online.target
 Type=simple
 WorkingDirectory=/opt/trading-engines/reader
 EnvironmentFile=-/opt/trading-engines/deploy/vps/engines.env
-ExecStart=/opt/trading-engines/.venv/bin/python reader_supervisor.py --loop --dry-run
+# SIN --dry-run: 2026-12-09 el --dry-run hacia que el informe horario nunca
+# saliera por Telegram ((dry-run: no enviado)) aunque el pipeline estuviera OK.
+ExecStart=/opt/trading-engines/.venv/bin/python reader_supervisor.py --loop
 Restart=on-failure
 RestartSec=5
 
