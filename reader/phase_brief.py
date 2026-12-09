@@ -334,6 +334,12 @@ def compose(d: dict) -> str:
     return "\n".join(L)
 
 
+def _marker_key(dry: bool) -> str:
+    """Un dry-run lleva su propio marcador: si no, nunca registra nada y el
+    supervisor y las pruebas manuales se pelean el mismo registro."""
+    return "last_dry" if dry else "last_sent"
+
+
 def should_send(force: bool, dry: bool = False) -> bool:
     """Toca un brief si se fuerza o si han pasado PHASE_EVERY_S desde el
     ultimo envio (o dry-run) registrado. El cron del agente y este suelo
