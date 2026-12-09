@@ -56,12 +56,14 @@ ejecución, gates, motores de alertas direccionales y ejecución de órdenes.
 - Si se mide algo nuevo (episodios, correlaciones, estadísticas de piso), se
   hace como script de análisis read-only, no como motor.
 - El motor de validación formal vive FUERA (`Documents/backtest-system`);
-  `scanner-engine/backtest_link.py` solo lee artefactos, nunca decide.
+  desde 2026-12-09 este repo no contiene ningún puente ni artefacto de
+  backtest: la capa live no sabe que exista.
 
 ## 5. Historia (referencias)
 
-Las justificaciones de cada retirada están en `docs/` (AUDIT-*, TRIAGE,
-PROTOCOL-SHADOW, BACKTEST-SYSTEM-LINK) y en el historial de git. Los
+Las justificaciones de cada retirada están en el historial de git (los
+AUDIT-* de estrategias, PROTOCOL-SHADOW y BACKTEST-SYSTEM-LINK se retiraron
+del repo el 2026-12-09 por la doctrina de solo-lecturas-y-análisis). Los
 veredictos de medición: reglas del scanner 1/2/4 DROP (cero edge bruto,
 coste-driven), Reglas 6/7 del gate eliminadas tras test §5.7 NO VALIDADO,
 QAE "solo spam", early-watch RETIRADA (régimen invertido), strategies/

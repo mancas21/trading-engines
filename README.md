@@ -25,9 +25,9 @@ Fuentes retenidas: `market-data-bridge/` para datos no-chart de Binance Futures 
 4. **Charts**: solo TakeProfit. Si no se puede leer el chart actual de TakeProfit, declararlo no disponible; no sustituirlo por velas de Binance ni otra plataforma.
 5. **Feed en vivo para Indie** (VPS): ver sección siguiente.
 
-El servicio Binance consulta feeds públicos y etiqueta cada respuesta como `binance_futures*`; no representa datos de ATAS. No reactives QAE ni dependencias retiradas. Los análisis históricos/backtests pueden leer velas, pero eso no las convierte en una fuente de chart del pipeline live.
+El servicio Binance consulta feeds públicos y etiqueta cada respuesta como `binance_futures*`; no representa datos de ATAS. No reactives QAE ni dependencias retiradas.
 
-**Backtest fuera de este repo:** el laboratorio de 100 estrategias (`backtest_prompts100/`) y los estudios one-off (HMA IS/OOS, taker-flow edge) se movieron a `backtest-system/legacy/` el 2026-12-03 y el directorio retirado de este repo el 2026-12-09 (recuperable del historial). Aquí solo queda el puente de lectura (`scanner-engine/backtest_link.py` + `backtest_verify.py`) y la documentación del enlace.
+**Sin estrategias ni backtests en este repo (doctrina 2026-12-09):** este repo es solo de lecturas y análisis de mercado. El laboratorio de 100 estrategias (`backtest_prompts100/`), los estudios one-off (HMA IS/OOS, taker-flow edge, mean-reversion) y el puente de validación (`backtest_link.py`/`backtest_verify.py`) fueron retirados; todo es recuperable del historial de git. Ningún código aquí puntúa, valida ni decide sesgos.
 
 ## Feed en vivo para Indie
 
