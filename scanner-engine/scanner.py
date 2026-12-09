@@ -142,6 +142,8 @@ class Scanner:
         import venues.okx as okx
         import venues.kraken as kr
         import venues.bybit as bb
+        import venues.gate as gt
+        import venues.hyperliquid as hl
         from flow import window_cvd, DEFAULT_WINDOW_S
 
         def wrap(venue, fetch_book, fetch_trades=None):
@@ -178,6 +180,8 @@ class Scanner:
             "okx": wrap("okx", okx.fetch_depth, okx.fetch_trades),
             "kraken": wrap("kraken", kr.fetch_depth, kr.fetch_trades),
             "bybit": wrap("bybit", bb.fetch_depth, bb.fetch_trades),
+            "gate": wrap("gate", gt.fetch_depth, gt.fetch_trades),
+            "hyperliquid": wrap("hyperliquid", hl.fetch_depth, hl.fetch_trades),
         }
 
     def _install_bar_fetchers(self) -> None:
@@ -193,12 +197,16 @@ class Scanner:
         import venues.okx as okx
         import venues.bybit as bb
         import venues.kraken as kr
+        import venues.gate as gt
+        import venues.hyperliquid as hl
 
         self._bar_fetch = {
             "binance": bn.fetch_closed_bar,
             "okx": okx.fetch_closed_bar,
             "bybit": bb.fetch_closed_bar,
             "kraken": kr.fetch_closed_bar,
+            "gate": gt.fetch_closed_bar,
+            "hyperliquid": hl.fetch_closed_bar,
         }
 
     # ── one cycle ──────────────────────────────────────────────────────────

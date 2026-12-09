@@ -129,15 +129,28 @@ _PAIRS_RAW: dict[str, PairSpec] = {
               "cross-venue basis must be read against each venue's OWN spread."),
     ),
     "JUP/USD": PairSpec(
+        # 2026-12-08: re-truthed by the user's audit. Kraken-JUP is SPOT and
+        # effectively dead (median 5 USD/min) -- counting it made the floor of
+        # 4 look met while the cross-venue features stood on three real books.
+        # The four venues now are REAL PERPS: binance, okx, gate, hyperliquid.
+        # Measured live 2026-12-08 (sandbox probes): gate JUP_USDT has
+        # quanto_multiplier=1 (no multiplier entry needed), order book 20
+        # levels both sides, 868 trades in ~29s of tape; hyperliquid l2Book
+        # + recentTrades + candleSnapshot all answer for JUP. kraken/bybit
+        # set to None ON PURPOSE: bybit would be a 5th real perp, but the
+        # floor this pair is scored against is exactly the four named ones --
+        # adding it back is a measured decision, not a default.
         symbols={"binance": "JUPUSDT", "okx": "JUP-USDT-SWAP",
-                 "kraken": "JUPUSD", "bybit": "JUPUSDT"},
+                 "gate": "JUP_USDT", "hyperliquid": "JUP",
+                 "kraken": None, "bybit": None},
         min_venues=4, bar="5m", avg_1m_notional_usd=6_792.0,
-        note=("THINNEST pair in this registry. All four venues list it and all "
-              "four answer depth/trades, so the floor is 4. Measured 2026-10-14, "
-              "60 x 1m bars: binance 6,792 USD/min (median 4,935) -- below SPCX. "
-              "Kraken is effectively dead here: median 5 USD/min. 5m is not a "
-              "judgement call, it is the only defensible interval at this size. "
-              "Binance is PERPETUAL, not TRADIFI."),
+        note=("THINNEST pair in this registry. Floor of 4 = four REAL perps "
+              "(binance/okx/gate/hyperliquid) since 2026-12-08; before that "
+              "kraken-spot propped up the count with median 5 USD/min. "
+              "Measured 2026-10-14, 60 x 1m bars: binance 6,792 USD/min "
+              "(median 4,935) -- below SPCX. 5m is not a judgement call, it "
+              "is the only defensible interval at this size. Binance is "
+              "PERPETUAL, not TRADIFI."),
     ),
     "BTC/USD": PairSpec(
         symbols={"binance": "BTCUSDT", "okx": "BTC-USDT-SWAP",
