@@ -27,7 +27,9 @@ PRICE_ALERTS = {
 }
 BRIDGE = "http://127.0.0.1:8000"
 SCANNER = "http://127.0.0.1:8090"
-SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "HYPEUSDT", "XAUUSDT", "JUPUSDT"]
+SYMBOLS = ["BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "HYPEUSDT", "XAUUSDT", "JUPUSDT",
+          # 2026-12-08: cobertura completa del bridge (12/12), antes faltaban 5
+          "SUIUSDT", "ARBUSDT", "1000PEPEUSDT", "SPCXUSDT", "NVDAUSDT"]
 
 OUT.mkdir(exist_ok=True)
 
