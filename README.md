@@ -31,12 +31,12 @@ El servicio Binance consulta feeds públicos y etiqueta cada respuesta como `bin
 
 Servidor WebSocket que publica flujo de Binance Futures al indicador de TakeProfit Indie.
 
-- **Código:** `backtest-system/feed_ws_server.py` (repo `BACKTEST`). Corre en `vps-japan` como `indie-feed.service`, expuesto por `indie-tunnel.service` (Cloudflare quick tunnel). Es un despliegue **distinto** al del motor de este repo (abajo): el feed del BACKTEST en AWS/Japón, el pipeline de lectura de este repo en GCP.
+- **Código:** `backtest-system/feed_ws_server.py` (repo `BACKTEST`). Migrado el 2026-12-12 a la **VM GCP de este repo** (antes en el Lightsail `vps-japan`, inalcanzable desde el 10-dic): corre como `indie-feed.service` en `/opt/indie-feed` con whitelist de 12 símbolos, expuesto por `indie-tunnel.service` (Cloudflare quick tunnel). Productor por streams WS de futuros (la REST da 451 desde GCP-USA) y funding vía OKX como proxy declarado.
 - **Datos:** REST público de Binance Futures, sin claves. Un buffer por símbolo (`?symbol=SUIUSDT`), registro cada 5 s, buffer de 1.000, `replay_done` al conectar.
 - **Campos:** `tape_delta_10s`, `tape_rate`, `book_imbalance_pct`, `bid_wall_px/vol`, `ask_wall_px/vol`, `funding_rate`.
 - **Indicador:** `TPO and Footprint Confluence Multi`, `platform_uid=MHA2Rsh9HcFbrz8a67mY8` (v1). Compila y pasa `runtime_quick`.
 - **Limitación real:** Indie **no expone el símbolo del chart** (`Context` solo da OHLCV, tiempo, índices y el objeto `chart` de dibujo; no hay `self.symbol`/`ticker`). El `DataFeed` no puede ligarse solo al par abierto: el parámetro **Flow symbol** del indicador debe coincidir con el gráfico. Si no coincide, las líneas de feed son de otro par y deben descartarse, nunca imputarse al chart.
-- **URL del túnel:** un quick tunnel cambia de hostname al reiniciar; la vigente se lee de `/home/ubuntu/indie_tunnel.log`.
+- **URL del túnel:** un quick tunnel cambia de hostname al reiniciar; la vigente se lee de `/home/Lenovo/indie_tunnel.log` en el VM (al desplegar 2026-12-12: `relief-pay-rim-march.trycloudflare.com`).
 
 ## Despliegue del motor (este repo) — GCP
 
