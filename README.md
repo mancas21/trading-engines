@@ -10,8 +10,6 @@ Fuentes retenidas: `market-data-bridge/` para datos no-chart de Binance Futures 
 | `scanner-engine/` | Colector multi-venue read-only | `:8090` `/health`, `/features`, `/rank` |
 | `reader/` | Snapshot de feeds no-chart, brief horario 24h y monitor de 15 min con alertas de precio (TZ COT); no calcula estructura de velas | `live_reader.py`, `phase_brief.py`, `monitor_15m.py` |
 | TakeProfit | Única fuente autorizada de charts/estructura visual; lectura independiente del snapshot CLI; borrador de indicador Indie de estructura | Plataforma TakeProfit, `reader/jup_estructura.indie.py` |
-| `reader/` | Snapshot de feeds no-chart y brief horario 24h; no calcula estructura de velas | `live_reader.py`, `phase_brief.py` |
-| TakeProfit | Única fuente autorizada de charts/estructura visual; lectura independiente del snapshot CLI | Plataforma TakeProfit |
 | `automation/` | Health checks y utilidades de lectura | `health_check.py` |
 | `deploy/vps/` | Kit de despliegue 24/7 en VPS Linux: units systemd, instalador y verificación | `install.sh`, `check.sh` |
 | `docs/` | Auditorías y referencias históricas | — |
@@ -33,12 +31,23 @@ El servicio Binance consulta feeds públicos y etiqueta cada respuesta como `bin
 
 Servidor WebSocket que publica flujo de Binance Futures al indicador de TakeProfit Indie.
 
-- **Código:** `backtest-system/feed_ws_server.py` (repo `BACKTEST`). Corre en `vps-japan` como `indie-feed.service`, expuesto por `indie-tunnel.service` (Cloudflare quick tunnel).
+- **Código:** `backtest-system/feed_ws_server.py` (repo `BACKTEST`). Corre en `vps-japan` como `indie-feed.service`, expuesto por `indie-tunnel.service` (Cloudflare quick tunnel). Es un despliegue **distinto** al del motor de este repo (abajo): el feed del BACKTEST en AWS/Japón, el pipeline de lectura de este repo en GCP.
 - **Datos:** REST público de Binance Futures, sin claves. Un buffer por símbolo (`?symbol=SUIUSDT`), registro cada 5 s, buffer de 1.000, `replay_done` al conectar.
 - **Campos:** `tape_delta_10s`, `tape_rate`, `book_imbalance_pct`, `bid_wall_px/vol`, `ask_wall_px/vol`, `funding_rate`.
 - **Indicador:** `TPO and Footprint Confluence Multi`, `platform_uid=MHA2Rsh9HcFbrz8a67mY8` (v1). Compila y pasa `runtime_quick`.
 - **Limitación real:** Indie **no expone el símbolo del chart** (`Context` solo da OHLCV, tiempo, índices y el objeto `chart` de dibujo; no hay `self.symbol`/`ticker`). El `DataFeed` no puede ligarse solo al par abierto: el parámetro **Flow symbol** del indicador debe coincidir con el gráfico. Si no coincide, las líneas de feed son de otro par y deben descartarse, nunca imputarse al chart.
 - **URL del túnel:** un quick tunnel cambia de hostname al reiniciar; la vigente se lee de `/home/ubuntu/indie_tunnel.log`.
+
+## Despliegue del motor (este repo) — GCP
+
+El pipeline de lectura de **este** repo corre 24/7 en una VM de Google Cloud (verificado 2026-12-12):
+
+- **Instancia:** `instance-20261208-182832`, proyecto `gen-lang-client-0294346149`, zona `us-central1-c`, IP externa `35.208.247.122`.
+- **Acceso:** SSH por OS Login (alias local `vps-gcp`, llave `~/.ssh/google_compute_engine` generada por `gcloud compute ssh`; contraseña desactivada + fail2ban).
+- **Repo en el VM:** `/opt/trading-engines` (`git pull` + `./deploy/vps/install.sh` para actualizar).
+- **Units:** `trading-engines-{bridge,scanner,reader,monitor}` — loopback-only (`127.0.0.1:8000/:8090`), con techos `MemoryHigh/MemoryMax`. Sin bot: este repo es solo lectura.
+- **Salud:** cron cada 15 min (`/usr/local/bin/te-health.sh` → `/var/log/trading-engines-health.log`, alerta Telegram solo si algo cae) y swap de 2 GB (VM de 1 GB).
+- **Verificar:** `ssh vps-gcp 'cd /opt/trading-engines && ./deploy/vps/check.sh'`.
 
 ## Lectura de TakeProfit
 

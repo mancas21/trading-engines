@@ -139,3 +139,7 @@ openmarket-brief/_card_live.png
 # 2026-11-28 — estado del plugin Mimosa: finding-ledger, historial de runs
 # y hook-state con baselines por sesion. Estado de herramienta ajena al repo.
 .mimosa/
+
+# 2026-12-12 — snapshots de runtime del monitor_15m (evidencia local/VM,
+# se regeneran cada ciclo; versionarlos metio 95 JSON de runtime al indice).
+reader/monitor_snapshots/
