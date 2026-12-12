@@ -12,6 +12,10 @@ EnvironmentFile=-/opt/trading-engines/deploy/vps/engines.env
 ExecStart=/opt/trading-engines/.venv/bin/python server.py
 Restart=on-failure
 RestartSec=5
+# VM de 1 GB: techo por unit. Si una lo supera, systemd reinicia SOLO esa
+# unit en vez de que el kernel haga OOM-kill sobre la mas grande.
+MemoryHigh=400M
+MemoryMax=600M
 
 [Install]
 WantedBy=multi-user.target

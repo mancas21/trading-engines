@@ -10,6 +10,8 @@ EnvironmentFile=-/opt/trading-engines/deploy/vps/engines.env
 ExecStart=/opt/trading-engines/.venv/bin/python scanner.py --interval 15 --port 8090
 Restart=always
 RestartSec=5
+MemoryHigh=96M
+MemoryMax=192M
 
 [Install]
 WantedBy=multi-user.target

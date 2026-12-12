@@ -11,6 +11,8 @@ EnvironmentFile=-/opt/trading-engines/deploy/vps/engines.env
 ExecStart=/opt/trading-engines/.venv/bin/python telegram_bot.py
 Restart=on-failure
 RestartSec=10
+MemoryHigh=64M
+MemoryMax=128M
 
 [Install]
 WantedBy=multi-user.target

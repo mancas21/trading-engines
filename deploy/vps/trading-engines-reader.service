@@ -12,6 +12,8 @@ EnvironmentFile=-/opt/trading-engines/deploy/vps/engines.env
 ExecStart=/opt/trading-engines/.venv/bin/python reader_supervisor.py --loop
 Restart=on-failure
 RestartSec=5
+MemoryHigh=96M
+MemoryMax=192M
 
 [Install]
 WantedBy=multi-user.target
