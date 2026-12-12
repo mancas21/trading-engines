@@ -537,3 +537,103 @@ libro sigue B 63% (1,12M) vs S 37% (673,59K) con imbalance +30%, y el tape
 5,5 prints/s con 10s Δ +8.247. LS 0,7161 (41,73% long).
 Lección de método: un muro exige persistencia en varias muestras y, si se cita
 como trigger, hay que re-verificarlo antes de usarlo.
+
+**10-dic 08:20 COT — JUP (live analysis; chart 5m + WS2 MarketDepth + Trade Tape):**
+siete días después de la lectura del 03-dic, el cuadro cambió de color. JUP
+0,2011–0,2015 (era 0,2376 el 03-dic): **−15,4%**; el mínimo de 24h de entonces
+(0,2067) está roto y ahora el rango es 0,1977–0,2092 con posición 33% (débil).
+episode_stats: dd vs máx 7d −17,1% | 30d −26,3% | 90d −48,1% | ATH −89,1%; BTC 24h
+−3,8% → **MERCADO** (rel +2,4pp), ya no IDIOSINCRÁTICO como el 03-dic; n=481
+gemelos; forward 72h mediana −1,1% | 7d −1,6%; piso adicional 10d mediana
+**0,1781** (p25 0,1632, peor decil 0,1494); recuperación al 95% del máx 7d en
+30d: **56%** (mediana 7 días) frente al 83% del 03-dic — las probabilidades de
+recuperación empeoraron. El piso estadístico del 03-dic (mediana 0,2138) ya fue
+perforado por el precio.
+Tablero 24h: la dirección del riesgo rotó a los perps de acciones — SPCX +4,8%
+(pos 94%), HYPE +1,6%, NVDA +0,7%, ETH +0,45%, XAU +0,5% verdes; BTC −2,2%
+(pos 28%) y SOL −2,8% (pos 19%) rojos; JUP −0,9%.
+Chart 5m (TakeProfit WS1, con indicador SMQE v2 y panel de OI): caída desde
+~0,2075 (00:00–02:00) hasta ~0,1980 (~07:00) y recuperación a 0,2012 (+0,0004,
++0,20% en la barra). Zonas dibujadas por el indicador (lectura visual, ±0,0005):
+oferta ~0,2073–0,2078, media ~0,2040–0,2045, demanda ~0,1993–0,1999 — esta
+última COINCIDE con el bloque real del libro. Leyenda SMQE: 0,2034 / 0,2058 /
+0,2010 / 0,1983. Panel OI: O 52,155M · H 52,168M · L 52,155M · C 52,168M, curva
+descendiendo de ~53,5M a 52,15M.
+PROFUNDIDAD VERIFICADA (6 muestras del bridge en 30 s + ladder de TakeProfit en
+fullscreen, cruzados): muro de compra **0,1999–0,2000** (media 243,8K + 154,4K,
+6/6 muestras; TakeProfit marcaba 300,3K y 212,8K — coincidencia exacta), con
+0,1995 (media 120,4K), 0,2005 (91,2K, muy estable) y 0,2006 (78,2K). Muro de venta
+**0,2022 = 71,6K** (70,5–72,8K, 6/6; TakeProfit 72,79K — coincidencia exacta),
+secundarios 0,2018 (66,9K) y 0,2020 (63,1K). Muro nuevo 0,2034 = 65,7K en 4/6
+muestras con tamaño idéntico. Precio 0,2012–0,2015: ~1,1% sobre el bloque de
+compra y ~0,7% bajo el muro de 0,2022.
+Flujo: CVD 60m **+223.681** (buy 68,1%) — la hora es compradora, al revés que el
+−131K del 03-dic; DOM imbalance +26,7% (EMA +26,2%); TakeProfit B 64% (1,61M) vs
+S 36% (889K), spread 1 (0,05%). Tape: "0,0/s · 10s Δ 0" = WARMING UP (según README
+del repo, no flujo cero), luego 1,5/s con 10s Δ +1.895.
+Posicionamiento: funding −2,65e-06 a −6,08e-06 (casi plano, en torno a cero), OI
+52,19M con **−4,3% 24h** y −3,1% 6h (OI sangrando), LS 0,7565 con 43,07% long
+— los cortos siguen siendo mayoría (41,57% el 03-dic, 50,5% el 02-dic).
+Capitulation gauge: **JUP SIN FIRMA** (funding −0,0005% vs p10 −0,0137): el OI se
+drena pero el combustible no se está quemando todavía. **Los 12 pares salen SIN
+FIRMA**; el 03-dic SOL ("funding extremo, OI no sangra") y 1000PEPE ("funding
+extremo, OI en contracción") sí la tenían y hoy no.
+Scanner: JUP/USD live en 4 venues; book_imb_5 binance +0,018 / okx +0,196 /
+kraken +0,049 / bybit −0,050 (debilísimo ahora, contra +0,38/+0,13/+0,46/+0,02
+el 03-dic); touch_imbalance binance 0,999 / okx 0,990 / kraken 0,032 / bybit
+0,612; spread mediano 4,98 bps (kraken 13,4). **flow_by_venue de JUP viene VACÍO
+(ausente, no cero)** en /features y en el snapshot del monitor.
+Estado operativo: monitor_15m vivo (primer ciclo 08:19:33) con la alerta
+"JUPUSDT below 0,2338" ACTIVA; flags del watchdog en 0 (reader 03-dic, scanner
+06-dic, ambos sin fallo activo).
+Triggers que cambian la lectura: defender el bloque 0,1999–0,2000 sostiene el
+rebote; perder 0,1995/0,1997 (120K/112K) abre la banda del piso estadístico
+(mediana 0,1781); superar 0,2022 y cerrar 15m arriba abre 0,2034 y luego la zona
+media 0,2040–0,2045; firma de suelo = funding claramente negativa CON OI
+sangrando (hoy el OI sangra, el funding no) — es lo que falta.
+Modo READ-ONLY: sin plan, sin señal. Fuentes: bridge :8000 (12/12 live),
+scanner :8090 (12 pares, 4 venues; NVDA/SPCX 3v), TakeProfit (chart 5m + WS2
+DOM/tape), CoinGecko (macro), Binance fapi 24h.
+
+**12-dic 08:54 COT — live full (SOL chart / JUP DOM):** WS1 Chart SOL/USDT.P
+15m @57,86 (SMQE v2, CVD leyenda 92,7K→105,4K subiendo, OI chart 9,985M);
+WS2 MarketDepth+TradeTape en **JUP** (no SOL): B 60% 1,92M vs S 40% 1,29M,
+spread 0,05%, footprint 5m, tape en calentamiento (1 print 0,1929). SOL stats
+v2: z 0,45 LOW, sesión ±2σ 53,48/60,39, 1-barra 56,91/58,75, p10 55,89, p90
+60,40, régimen 0,74 compresión, ADX11,2 sin tendencia; funding +0,0033%/8h,
+OI $579,5M, LS 3,17 / 76,0% long (largos cargados pagando). Estructura SOL
+15m techos planos ~58,15, HL 57,74. JUP: 0,193, z −0,12 LOW, régimen 0,66,
+ADX16,8 sin tendencia, funding +0,0043%, LS 0,62 / 38,1% long. SUI: 0,5813,
+z 0,51 LOW, régimen 0,52, ADX6,9, funding −0,0202% (cortos pagan), LS 1,75.
+Macro CoinGecko verde: BTC +2,72%, HYPE +2,51%, SUI +1,93%, SOL +1,45%,
+JUP +1,19%. Scanner rank 12 respondiendo (health timeout), feed VPS SSH
+timeout, Polymarket URLError sin mercados. Gate retirado, READ-ONLY, WAIT.
+
+**12-dic 10:56 COT — barrido 12 pares (Binance fapi, 1h):** los 12 verdes 24h
+(+0,81% XAU a +2,82% HYPE), rebote amplio tras el rojo del 10-dic. Solo BTC
+(z 1,21 MEDIUM, ADX 24,6, HH/HL, pos 0,90), ARB (ADX 27,7, HH/HL, pos 0,36) y
+SPCX (ADX 42,0 pero LH/HL, régimen 1,15 único sin compresión) con ADX ≥20; el
+resto sin tendencia. 9/12 pegados a máximos (pos >0,8) con regímenes de
+compresión <0,8 (XAU 0,31, XRP/ETH 0,36, SUI 0,40). Funding: SUI −0,0202% y
+ARB −0,0154% (cortos pagan); HYPE +0,0050% (largos pagan). Crowding long
+extremo NVDA 85,9% (LS 6,07, kurtosis 100 = dato anómalo, confianza baja) y
+SOL 76,2%; único con mayoría corta JUP (38,3% long). SOL (chart 15m WS1):
+58,01, z 0,70 LOW, ADX 12,9, banda 1-barra 57,01/58,93. JUP (WS2): 0,1937,
+DOM B 62% 1,88M/S 38% 1,17M, tape 0,3/s Δ +26 (fino). Feed vps-japan timeout;
+Polymarket URLError. Gate retirado, READ-ONLY, WAIT en los 12.
+
+**12-dic 15:14 COT — SOL completo (chart 15m WS1 + feed GCP):** 57,54, sesión
+57,50 (21 barras), rango 24h 55,98–58,33 pos 0,66. Stats v2: z 0,29 LOW,
+sesión ±2σ 53,52/59,84, 1-barra 56,63/58,46, p10 55,62, p90 60,11, régimen
+0,39 compresión fuerte. ADX14 13,2 con −DI 19,3 > +DI 13,8 (giro bajista
+corto sin tendencia). Funding Binance +0,0024%/8h (largos pagan), OI $567,6M
+en descenso desde $579M (10:56), LS 3,09 / longs 75,6% cargados. Estructura:
+techo 58,33 (14:00 UTC) rechazado; 15m último low 57,22 rompe HLs 57,74–57,80;
+1h aún HH/HL. Flujo feed: cinta +1073→+679 (compra agresiva decreciente),
+imbalance −17%→−49% (libro cargado al ask), muros 57,51/57,52 con volumen ask
+mayor; footprint Δ con columna roja grande ~13:00 COT en la caída. TPO hoy
+(POC 57,76 / VAH 57,92 / VAL 57,44, lectura 11:58): precio salió del área por
+abajo tras el rechazo. Indicadores ya corregidos en el chart: Multi v5 +
+Flow Delta Subpane alimentados por el feed GCP. Macro SOL +2,61% 24h vs BTC
++2,66%, ETH +1,84%. Gate retirado, READ-ONLY, WAIT: vigilar 57,22–57,36
+(soporte) y recuperar 57,90–58,00 con aceptación.
